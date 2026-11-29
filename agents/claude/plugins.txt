@@ -17,7 +17,6 @@ marketplace anthropics/claude-plugins-community
 plugin next-steps@claude-community
 
 marketplace anthropics/claude-plugins-official
-plugin code-review@claude-plugins-official
 plugin modern-web-guidance@claude-plugins-official
 
 marketplace openai/codex-plugin-cc
