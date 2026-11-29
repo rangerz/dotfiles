@@ -86,6 +86,10 @@ PATH="$MOCK_BIN:$PATH" AGY_LOG="$AGY_LOG" HOME="$TMP_HOME" "$CUR_DIR/install.sh"
 [[ "$(jq -s 'map(del(.permissions.deny)) | .[0] * .[1] == .[0]' "$SETTINGS" "$REPO_SETTINGS")" == true ]] || fail "repo values not applied"
 # allow is replaced, not unioned, so a broad local rule cannot outlive a narrowed repo list
 [[ "$(jq -s '.[0].permissions.allow == .[1].permissions.allow' "$SETTINGS" "$REPO_SETTINGS")" == true ]] || fail "permissions.allow is not the repo list"
+# Allowed commands run outside the sandbox unprompted, so the repo list holds only read-only git rules:
+# no shell readers (cat ~/.ssh/...) and no repo-defined scripts (npm test after editing package.json)
+jq -e '.permissions.allow | length > 0 and all(startswith("command(regex:git "))' "$REPO_SETTINGS" >/dev/null ||
+    fail "permissions.allow has a rule other than read-only git"
 [[ "$(jq -c .trustedWorkspaces "$SETTINGS")" == '["/local/path"]' ]] || fail "lost local-only key"
 jq -e '.permissions.deny | index("command(git push --force)")' "$SETTINGS" >/dev/null || fail "dropped a local-only deny rule"
 [[ "$(jq -s '.[1].permissions.deny - .[0].permissions.deny' "$SETTINGS" "$REPO_SETTINGS")" == '[]' ]] || fail "a repo deny rule is missing"

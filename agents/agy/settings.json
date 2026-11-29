@@ -9,17 +9,7 @@
   },
   "permissions": {
     "allow": [
-      "command(regex:git (status|diff|log|show|blame|rev-parse|ls-files)( .*)?)",
-      "command(regex:npm run (build|lint|test))",
-      "command(npm test)",
-      "command(regex:shopify theme (check|dev|pull|list|info)( .*)?)",
-      "command(cat)",
-      "command(grep)",
-      "command(head)",
-      "command(ls)",
-      "command(rg)",
-      "command(sort)",
-      "command(tail)"
+      "command(regex:git (status|diff|log|show|blame|rev-parse|ls-files)( .*)?)"
     ],
     "deny": [
       "command(rm -rf)",
