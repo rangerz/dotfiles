@@ -80,7 +80,7 @@ status_line = [
 status_line_use_colors = true
 
 [features]
-multi_agent = true
+multi_agent_v2 = false
 my_flag = true
 
 # Installed, but missing from the mock `codex plugin list` (as the real one omits it)
@@ -121,7 +121,7 @@ grep -qF '"model-with-reasoning"' "$CODEX_DIR/config.toml" || fail "status line 
 grep -qF '"five-hour-limit"' "$CODEX_DIR/config.toml" || fail "status line config was not copied"
 [[ "$(yq -p toml -o json '.tui.status_line_use_colors' "$CODEX_DIR/config.toml")" == true ]] || fail "following TUI setting was changed"
 # Our flags override the user's, and the user's other flags stay
-[[ "$(yq -p toml -o json -I0 '.features' "$CODEX_DIR/config.toml" | jq -cS .)" == '{"multi_agent":false,"multi_agent_v2":true,"my_flag":true}' ]] ||
+[[ "$(yq -p toml -o json -I0 '.features' "$CODEX_DIR/config.toml" | jq -cS .)" == '{"multi_agent_v2":true,"my_flag":true}' ]] ||
     fail "feature flags were not merged"
 
 PATH="$MOCK_BIN:$PATH" PLUGIN_LOG="$PLUGIN_LOG" MCP_LOG="$MCP_LOG" HOME="$TMP_HOME" "$CUR_DIR/install.sh" >"$TMP_HOME/rerun.log"
@@ -166,7 +166,7 @@ FRESH_HOME="$TMP_HOME/fresh-home"
 PATH="$MOCK_BIN:$PATH" PLUGIN_LOG="$TMP_HOME/fresh-plugin.log" MCP_LOG="$TMP_HOME/fresh-mcp.log" HOME="$FRESH_HOME" "$CUR_DIR/install.sh" >/dev/null
 [[ "$(yq -p toml -o json -I0 '.tui.status_line' "$FRESH_HOME/.codex/config.toml")" == "$(yq -p toml -o json -I0 '.tui.status_line' "$CUR_DIR/config/status-line.toml")" ]] ||
     fail "fresh install did not write the status line"
-[[ "$(yq -p toml -o json -I0 '.features' "$FRESH_HOME/.codex/config.toml" | jq -cS .)" == '{"multi_agent":false,"multi_agent_v2":true}' ]] ||
+[[ "$(yq -p toml -o json -I0 '.features' "$FRESH_HOME/.codex/config.toml" | jq -cS .)" == '{"multi_agent_v2":true}' ]] ||
     fail "fresh install did not write the feature flags"
 
 # Empty config.toml: seeded like a fresh install instead of staying empty
@@ -176,7 +176,7 @@ mkdir -p "$EMPTY_HOME/.codex"
 PATH="$MOCK_BIN:$PATH" PLUGIN_LOG="$TMP_HOME/empty-plugin.log" MCP_LOG="$TMP_HOME/empty-mcp.log" HOME="$EMPTY_HOME" "$CUR_DIR/install.sh" >/dev/null
 [[ "$(yq -p toml -o json -I0 '.tui.status_line' "$EMPTY_HOME/.codex/config.toml")" == "$(yq -p toml -o json -I0 '.tui.status_line' "$CUR_DIR/config/status-line.toml")" ]] ||
     fail "empty config did not get the status line"
-[[ "$(yq -p toml -o json -I0 '.features' "$EMPTY_HOME/.codex/config.toml" | jq -cS .)" == '{"multi_agent":false,"multi_agent_v2":true}' ]] ||
+[[ "$(yq -p toml -o json -I0 '.features' "$EMPTY_HOME/.codex/config.toml" | jq -cS .)" == '{"multi_agent_v2":true}' ]] ||
     fail "empty config did not get the feature flags"
 grep -qxF 'shopify@openai-curated' "$TMP_HOME/fresh-plugin.log" || fail "fresh install did not add a plugin missing from config.toml"
 
