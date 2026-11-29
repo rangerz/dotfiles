@@ -18,6 +18,28 @@
       "Read(//**/*.key)"
     ]
   },
+  "hooks": {
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v osascript >/dev/null && osascript -e 'display notification \"Claude needs input\" with title \"Claude Code\" sound name \"Ping\"' || true"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v osascript >/dev/null && osascript -e 'display notification \"Done\" with title \"Claude Code\" sound name \"Glass\"' || true"
+          }
+        ]
+      }
+    ]
+  },
   "model": "opus",
   "statusLine": {
     "type": "command",
