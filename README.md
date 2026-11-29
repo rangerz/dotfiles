@@ -88,6 +88,7 @@ Edit `agents/global.md` to change all of them. If any of these paths already exi
 
 - Keys in the repo file overwrite the same keys in `~/.claude/settings.json`.
 - Keys that exist only locally (for example `permissions.allow` or `hooks`) are kept.
+- `permissions.deny` is merged, not replaced: deny rules you added locally are kept, and the repo's rules are added.
 - Removing a key from the repo file does not remove it locally.
 
 If you change a tracked setting with `/model` or `/config`, the next install changes it back. Edit `agents/claude/settings.json` instead.

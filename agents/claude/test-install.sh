@@ -61,7 +61,7 @@ run_install
 cat >"$SETTINGS" <<'EOF'
 {
   "model": "local-model",
-  "permissions": { "defaultMode": "local-mode", "allow": ["Bash(ls)"] },
+  "permissions": { "defaultMode": "local-mode", "allow": ["Bash(ls)"], "deny": ["Read(./local-secret)"] },
   "localOnly": true
 }
 EOF
@@ -70,9 +70,12 @@ run_install
 cp "$SETTINGS" "$TMP_HOME/first"
 run_install
 
-# Merging the repo file again changes nothing only if every repo value is already applied
-[[ "$(jq -s '.[0] * .[1] == .[0]' "$SETTINGS" "$REPO")" == true ]] || fail "repo values not applied"
+# Merging the repo file again changes nothing only if every repo value is already applied (deny aside, which is a union, checked below)
+[[ "$(jq -s 'map(del(.permissions.deny)) | .[0] * .[1] == .[0]' "$SETTINGS" "$REPO")" == true ]] || fail "repo values not applied"
 [[ "$(key .permissions.allow)" == '["Bash(ls)"]' ]] || fail "lost local permissions.allow (shallow merge?)"
+jq -e '.permissions.deny | index("Read(./local-secret)")' "$SETTINGS" >/dev/null || fail "dropped a local-only deny rule"
+[[ "$(jq -s '.[1].permissions.deny - .[0].permissions.deny' "$SETTINGS" "$REPO")" == '[]' ]] || fail "a repo deny rule is missing"
+[[ "$(jq '.permissions.deny | length == (unique | length)' "$SETTINGS")" == true ]] || fail "deny rules are duplicated"
 [[ "$(key .localOnly)" == true ]] || fail "lost local-only key"
 cmp -s "$SETTINGS" "$TMP_HOME/first" || fail "rerun changed settings.json"
 [[ -n "$(find "$SETTINGS" -perm 644)" ]] || fail "settings.json is not 0644"
