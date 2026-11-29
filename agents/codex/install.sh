@@ -11,6 +11,7 @@ AGENTS_SRC="$(cd "$CUR_DIR/.." && pwd)/global.md"
 AGENTS_MD="$CODEX_DIR/AGENTS.md"
 CODEX_CONFIG="$CODEX_DIR/config.toml"
 STATUS_LINE_CONFIG="$CUR_DIR/config/status-line.toml"
+FEATURES_CONFIG="$CUR_DIR/config/features.toml"
 HOOK_COMMAND="bash \"$HOOK_SCRIPT\""
 
 if ! command -v yq >/dev/null 2>&1; then
@@ -30,16 +31,17 @@ link "$AGENTS_SRC" "$AGENTS_MD"
 link "$CUR_DIR/hooks/next_steps.sh" "$HOOK_SCRIPT"
 
 trap '[[ -z "${TEMP_CONFIG:-}" ]] || rm -f "$TEMP_CONFIG"; [[ -z "${TEMP_HOOK_CONFIG:-}" ]] || rm -f "$TEMP_HOOK_CONFIG"' EXIT
-if [[ -e "$CODEX_CONFIG" ]]; then
-    TEMP_CONFIG="$(mktemp "$CODEX_DIR/config.toml.XXXXXX")"
-    yq ea -p toml -o toml \
-        'select(fileIndex == 0).tui.status_line = select(fileIndex == 1).tui.status_line | select(fileIndex == 0)' \
-        "$CODEX_CONFIG" "$STATUS_LINE_CONFIG" >"$TEMP_CONFIG"
-    mv "$TEMP_CONFIG" "$CODEX_CONFIG"
-    TEMP_CONFIG=""
-else
-    cp "$STATUS_LINE_CONFIG" "$CODEX_CONFIG"
-fi
+# yq emits nothing for an empty file, so seed a new config before merging
+[[ -e "$CODEX_CONFIG" ]] || cp "$STATUS_LINE_CONFIG" "$CODEX_CONFIG"
+TEMP_CONFIG="$(mktemp "$CODEX_DIR/config.toml.XXXXXX")"
+# Replace the status line, and merge our feature flags over the user's other [features] keys
+yq ea -p toml -o toml '
+    select(fileIndex == 0).tui.status_line = select(fileIndex == 1).tui.status_line |
+    select(fileIndex == 0).features = ((select(fileIndex == 0).features // {}) * select(fileIndex == 2).features) |
+    select(fileIndex == 0)
+' "$CODEX_CONFIG" "$STATUS_LINE_CONFIG" "$FEATURES_CONFIG" >"$TEMP_CONFIG"
+mv "$TEMP_CONFIG" "$CODEX_CONFIG"
+TEMP_CONFIG=""
 
 if [[ ! -f "$HOOK_CONFIG" ]]; then
     printf '{}\n' >"$HOOK_CONFIG"

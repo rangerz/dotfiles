@@ -37,7 +37,7 @@ dotfiles/
 ├── agents/       # AI coding agent configs
 │   ├── claude/   # Claude Code settings, ccstatusline, plugins
 │   ├── agy/      # Antigravity CLI (agy): settings, status line, instructions, next steps hook, plugins from Claude, MCPs
-│   ├── codex/    # Codex: status line, instructions, next steps hook, plugins, MCPs
+│   ├── codex/    # Codex: status line, feature flags, instructions, next steps hook, plugins, MCPs
 │   ├── global.md # Global instructions shared by Claude Code, Codex and agy
 │   └── mcps.txt  # MCP servers shared by Claude Code, Codex and agy
 ├── docs/         # Notes: macOS, WSL, winget, vscode, etc.

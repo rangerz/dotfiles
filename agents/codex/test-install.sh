@@ -78,6 +78,10 @@ status_line = [
     "old-model",
 ]
 status_line_use_colors = true
+
+[features]
+multi_agent = true
+my_flag = true
 EOF
 cat >"$HOOK_CONFIG" <<'EOF'
 {
@@ -111,6 +115,9 @@ grep -qF 'theme = "my-theme"' "$CODEX_DIR/config.toml" || fail "existing TUI con
 grep -qF '"model-with-reasoning"' "$CODEX_DIR/config.toml" || fail "status line was not installed"
 grep -qF '"five-hour-limit"' "$CODEX_DIR/config.toml" || fail "status line config was not copied"
 [[ "$(yq -p toml -o json '.tui.status_line_use_colors' "$CODEX_DIR/config.toml")" == true ]] || fail "following TUI setting was changed"
+# Our flags override the user's, and the user's other flags stay
+[[ "$(yq -p toml -o json -I0 '.features' "$CODEX_DIR/config.toml" | jq -cS .)" == '{"multi_agent":false,"multi_agent_v2":true,"my_flag":true}' ]] ||
+    fail "feature flags were not merged"
 
 PATH="$MOCK_BIN:$PATH" PLUGIN_LOG="$PLUGIN_LOG" MCP_LOG="$MCP_LOG" HOME="$TMP_HOME" "$CUR_DIR/install.sh" >"$TMP_HOME/rerun.log"
 grep -qF '[codex] MCP server atlassian already added.' "$TMP_HOME/rerun.log" || fail "added MCP server was not skipped"
@@ -128,6 +135,7 @@ stamped=("$AGENTS_MD".bak.*)
 [[ "$(jq -r '[.hooks.Stop[].hooks[] | select(.command == "echo custom")] | length' "$HOOK_CONFIG")" == 1 ]] || fail "custom Stop hook was changed"
 [[ "$(jq -r --arg command "$HOOK_COMMAND" '[.hooks.Stop[].hooks[] | select(.command == $command)] | length' "$HOOK_CONFIG")" == 1 ]] || fail "rerun duplicated the Codex hook"
 [[ "$(grep -c '^status_line =' "$CODEX_DIR/config.toml")" == 1 ]] || fail "rerun duplicated status line"
+[[ "$(grep -c '^\[features\]' "$CODEX_DIR/config.toml")" == 1 ]] || fail "rerun duplicated [features]"
 yq -p toml -o json '.' "$CODEX_DIR/config.toml" >/dev/null || fail "resulting Codex TOML is invalid"
 # The hook only asks for next steps on answers of 200+ characters, counted as characters, not bytes
 run_hook() { jq -cn --arg m "$1" --argjson extra "${2:-null}" '{last_assistant_message: $m} + ($extra // {})' | bash "$HOOK_SCRIPT"; }
@@ -147,5 +155,13 @@ HOME="$TMP_HOME" "$CUR_DIR/uninstall.sh" >/dev/null
 [[ ! -e "$AGENTS_MD.bak" ]] || fail "uninstall left AGENTS.md.bak"
 [[ "$(jq -r '[.hooks.Stop[].hooks[] | select(.command == "echo custom")] | length' "$HOOK_CONFIG")" == 1 ]] || fail "uninstall removed the custom Stop hook"
 [[ "$(jq -r '.hooks.OtherEvent[0].hooks[0].command' "$HOOK_CONFIG")" == "echo keep" ]] || fail "uninstall changed another event hook"
+
+# Fresh install: no config.toml yet, so it gets both the status line and the feature flags
+FRESH_HOME="$TMP_HOME/fresh-home"
+PATH="$MOCK_BIN:$PATH" PLUGIN_LOG="$TMP_HOME/fresh-plugin.log" MCP_LOG="$TMP_HOME/fresh-mcp.log" HOME="$FRESH_HOME" "$CUR_DIR/install.sh" >/dev/null
+[[ "$(yq -p toml -o json -I0 '.tui.status_line' "$FRESH_HOME/.codex/config.toml")" == "$(yq -p toml -o json -I0 '.tui.status_line' "$CUR_DIR/config/status-line.toml")" ]] ||
+    fail "fresh install did not write the status line"
+[[ "$(yq -p toml -o json -I0 '.features' "$FRESH_HOME/.codex/config.toml" | jq -cS .)" == '{"multi_agent":false,"multi_agent_v2":true}' ]] ||
+    fail "fresh install did not write the feature flags"
 
 echo "[codex test] OK"
