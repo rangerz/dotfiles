@@ -38,9 +38,9 @@ if [[ -L "$OLD_HOOK_SCRIPT" ]]; then
     fi
 fi
 
+trap '[[ -z "${TEMP_CONFIG:-}" ]] || rm -f "$TEMP_CONFIG"; [[ -z "${TEMP_HOOK_CONFIG:-}" ]] || rm -f "$TEMP_HOOK_CONFIG"' EXIT
 if [[ -e "$CODEX_CONFIG" ]]; then
     TEMP_CONFIG="$(mktemp "$CODEX_DIR/config.toml.XXXXXX")"
-    trap '[[ -z "${TEMP_CONFIG:-}" ]] || rm -f "$TEMP_CONFIG"; [[ -z "${TEMP_HOOK_CONFIG:-}" ]] || rm -f "$TEMP_HOOK_CONFIG"' EXIT
     yq ea -p toml -o toml \
         'select(fileIndex == 0).tui.status_line = select(fileIndex == 1).tui.status_line | select(fileIndex == 0)' \
         "$CODEX_CONFIG" "$STATUS_LINE_CONFIG" >"$TEMP_CONFIG"

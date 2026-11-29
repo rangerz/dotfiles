@@ -13,6 +13,7 @@ if [[ -f "$HOOK_CONFIG" ]] && ! command -v jq >/dev/null 2>&1; then
     exit 1
 fi
 
+trap '[[ -z "${TEMP_HOOK_CONFIG:-}" ]] || rm -f "$TEMP_HOOK_CONFIG"' EXIT
 if [[ -f "$HOOK_CONFIG" ]]; then
     TEMP_HOOK_CONFIG="$(mktemp "$CODEX_DIR/hooks.json.XXXXXX")"
     jq --arg command "$HOOK_COMMAND" --arg old_command "$OLD_HOOK_COMMAND" '
@@ -27,6 +28,7 @@ if [[ -f "$HOOK_CONFIG" ]]; then
     if (.hooks // {} | length) == 0 then del(.hooks) else . end
 ' "$HOOK_CONFIG" >"$TEMP_HOOK_CONFIG"
     mv "$TEMP_HOOK_CONFIG" "$HOOK_CONFIG"
+    TEMP_HOOK_CONFIG=""
 fi
 
 if [[ -L "$HOOK_SCRIPT" && "$(readlink "$HOOK_SCRIPT")" == "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)/hooks/next_steps.sh" ]]; then
