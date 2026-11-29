@@ -9,7 +9,7 @@
   },
   "permissions": {
     "allow": [
-      "command(regex:^git (status|diff|log|show|blame|rev-parse|ls-files)( ([^-][^ ]*|-[^-][^ ]*|--|--[^o][^ ]*|--o|--o[^u][^ ]*|--ou|--ou[^t][^ ]*))*$)"
+      "command(regex:^git (status|diff|log|show|blame|rev-parse|ls-files)( ([^- ;|&<>$`(){}][^ ;|&<>$`(){}]*|-[^- ;|&<>$`(){}][^ ;|&<>$`(){}]*|--|--[^o ;|&<>$`(){}][^ ;|&<>$`(){}]*|--o|--o[^u ;|&<>$`(){}][^ ;|&<>$`(){}]*|--ou|--ou[^t ;|&<>$`(){}][^ ;|&<>$`(){}]*))*$)"
     ],
     "deny": [
       "command(rm -rf)",

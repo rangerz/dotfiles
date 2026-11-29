@@ -96,7 +96,10 @@ git_re="$(jq -r '.permissions.allow[0] | capture("^command\\(regex:(?<re>.*)\\)$
 for cmd in 'git status' 'git log --oneline -5' 'git diff HEAD~1 -- a.txt' 'git show abc:file'; do
     grep -Eq -- "$git_re" <<<"$cmd" || fail "git rule does not allow: $cmd"
 done
-for cmd in 'git diff --output=/tmp/x' 'git log --output /tmp/x' 'git diff --stat --out=/tmp/x' 'git show --outp /tmp/x' 'git push' 'git -C /tmp status'; do
+# Shell operators would chain another command onto an allowed one; the literal $(...) and `...` are the point
+# shellcheck disable=SC2016
+for cmd in 'git diff --output=/tmp/x' 'git log --output /tmp/x' 'git diff --stat --out=/tmp/x' 'git show --outp /tmp/x' 'git push' 'git -C /tmp status' \
+    'git status ; touch /tmp/x' 'git diff | sh' 'git status && rm x' 'git log > /tmp/out' 'git log $(rm${IFS}x)' 'git show `id`'; do
     if grep -Eq -- "$git_re" <<<"$cmd"; then fail "git rule allows: $cmd"; fi
 done
 [[ "$(jq -c .trustedWorkspaces "$SETTINGS")" == '["/local/path"]' ]] || fail "lost local-only key"
