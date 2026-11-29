@@ -87,8 +87,9 @@ git skip git/configs/work.ini
 `agents/claude/install.sh` 不會用 symlink 連結 `agents/claude/settings.json`，因為 Claude Code 會自己改寫 `~/.claude/settings.json`。安裝時改用 `jq` 把 repo 裡的檔案合併進去：
 
 - repo 檔案中的 key 會覆蓋 `~/.claude/settings.json` 中相同的 key。
-- 只存在本機的 key（例如 `permissions.allow` 或 `hooks`）會保留。
+- 只存在本機的 key（例如 `permissions.allow`）會保留。
 - `permissions.deny` 會合併而不是取代：你在本機加的禁止規則會保留，再補上 repo 裡的規則。
+- `hooks` 的每個 event（例如 `Stop`）也用同樣方式合併：本機的 hook 會保留，再補上 repo 裡的 hook。如果改了 repo hook 的指令，要自己從 `~/.claude/settings.json` 刪掉舊的，不然兩個都會執行。
 - 從 repo 檔案刪除某個 key，不會連帶刪除本機的設定。
 
 如果用 `/model` 或 `/config` 改了 repo 有追蹤的設定，下次安裝時會被改回來。請改為編輯 `agents/claude/settings.json`。

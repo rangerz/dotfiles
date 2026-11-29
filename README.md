@@ -87,8 +87,9 @@ Edit `agents/global.md` to change all of them. If any of these paths already exi
 `agents/claude/install.sh` does not symlink `agents/claude/settings.json`, because Claude Code rewrites `~/.claude/settings.json` itself. It merges the repo file into it with `jq`:
 
 - Keys in the repo file overwrite the same keys in `~/.claude/settings.json`.
-- Keys that exist only locally (for example `permissions.allow` or `hooks`) are kept.
+- Keys that exist only locally (for example `permissions.allow`) are kept.
 - `permissions.deny` is merged, not replaced: deny rules you added locally are kept, and the repo's rules are added.
+- Each `hooks` event (for example `Stop`) is merged the same way: your local hooks are kept, and the repo's hooks are added. If you change a repo hook's command, remove the old one from `~/.claude/settings.json` yourself, or both run.
 - Removing a key from the repo file does not remove it locally.
 
 If you change a tracked setting with `/model` or `/config`, the next install changes it back. Edit `agents/claude/settings.json` instead.

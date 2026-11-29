@@ -62,6 +62,7 @@ cat >"$SETTINGS" <<'EOF'
 {
   "model": "local-model",
   "permissions": { "defaultMode": "local-mode", "allow": ["Bash(ls)"], "deny": ["Read(./local-secret)"] },
+  "hooks": { "Stop": [{ "hooks": [{ "type": "command", "command": "local-stop" }] }] },
   "localOnly": true
 }
 EOF
@@ -70,8 +71,12 @@ run_install
 cp "$SETTINGS" "$TMP_HOME/first"
 run_install
 
-# Merging the repo file again changes nothing only if every repo value is already applied (deny aside, which is a union, checked below)
-[[ "$(jq -s 'map(del(.permissions.deny)) | .[0] * .[1] == .[0]' "$SETTINGS" "$REPO")" == true ]] || fail "repo values not applied"
+# Merging the repo file again changes nothing only if every repo value is already applied (deny and hooks aside, which are unions, checked below)
+[[ "$(jq -s 'map(del(.permissions.deny, .hooks)) | .[0] * .[1] == .[0]' "$SETTINGS" "$REPO")" == true ]] || fail "repo values not applied"
+jq -e '.hooks.Stop | map(.hooks[].command) | index("local-stop")' "$SETTINGS" >/dev/null || fail "dropped a local Stop hook"
+[[ "$(jq -s '.[0].hooks as $live | [(.[1].hooks // {}) | to_entries[] | .key as $e | .value[] | select(. as $h | ($live[$e] // []) | any(. == $h) | not)] | length' "$SETTINGS" "$REPO")" == 0 ]] ||
+    fail "a repo hook is missing"
+[[ "$(jq '[.hooks[] | length == (unique | length)] | all' "$SETTINGS")" == true ]] || fail "hooks are duplicated"
 [[ "$(key .permissions.allow)" == '["Bash(ls)"]' ]] || fail "lost local permissions.allow (shallow merge?)"
 jq -e '.permissions.deny | index("Read(./local-secret)")' "$SETTINGS" >/dev/null || fail "dropped a local-only deny rule"
 [[ "$(jq -s '.[1].permissions.deny - .[0].permissions.deny' "$SETTINGS" "$REPO")" == '[]' ]] || fail "a repo deny rule is missing"
