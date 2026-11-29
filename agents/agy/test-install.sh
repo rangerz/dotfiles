@@ -208,7 +208,7 @@ HOME="$TMP_HOME" "$CUR_DIR/uninstall.sh" >/dev/null
 # Our status line points into the repo, which the top-level uninstall deletes; other settings stay
 [[ "$(jq 'has("statusLine")' "$SETTINGS")" == false ]] || fail "uninstall left the repo status line"
 [[ "$(jq -s '.[0] == (.[1] | del(.statusLine))' "$SETTINGS" "$REPO_SETTINGS")" == true ]] || fail "uninstall changed other settings"
-[[ "$(stat -f %Lp "$SETTINGS" 2>/dev/null || stat -c %a "$SETTINGS")" == 600 ]] || fail "uninstall changed settings.json permissions"
+[[ -n "$(find "$SETTINGS" -perm 600)" ]] || fail "uninstall changed settings.json permissions"
 
 # A status line the user set up is not ours: keep it
 jq '.statusLine = {type: "command", command: "my-statusline", enabled: true}' "$SETTINGS" >"$SETTINGS.tmp" && mv "$SETTINGS.tmp" "$SETTINGS"
