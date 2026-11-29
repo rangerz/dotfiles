@@ -82,6 +82,10 @@ status_line_use_colors = true
 [features]
 multi_agent = true
 my_flag = true
+
+# Installed, but missing from the mock `codex plugin list` (as the real one omits it)
+[plugins."shopify@openai-curated"]
+enabled = true
 EOF
 cat >"$HOOK_CONFIG" <<'EOF'
 {
@@ -99,7 +103,8 @@ EOF
 PATH="$MOCK_BIN:$PATH" PLUGIN_LOG="$PLUGIN_LOG" MCP_LOG="$MCP_LOG" HOME="$TMP_HOME" "$CUR_DIR/install.sh" >"$TMP_HOME/install.log"
 grep -qF '[codex] Marketplace ponytail already added.' "$TMP_HOME/install.log" || fail "added marketplace was not skipped"
 grep -qF '[codex] Plugin ponytail@ponytail already installed.' "$TMP_HOME/install.log" || fail "installed plugin was not skipped"
-[[ "$(cat "$PLUGIN_LOG")" == $'marketplace https://github.com/GoogleChrome/modern-web-guidance.git\nmodern-web-guidance@googlechrome\nshopify@openai-curated' ]] || fail "marketplaces and plugins were not installed in order"
+grep -qF '[codex] Plugin shopify@openai-curated already installed.' "$TMP_HOME/install.log" || fail "plugin listed only in config.toml was not skipped"
+[[ "$(cat "$PLUGIN_LOG")" == $'marketplace https://github.com/GoogleChrome/modern-web-guidance.git\nmodern-web-guidance@googlechrome' ]] || fail "marketplaces and plugins were not installed in order"
 # One add per server in mcps.txt; http servers use --url, stdio servers keep their args after --
 MCP_COUNT="$(grep -cvE '^[[:space:]]*(#|$)' "$CUR_DIR/../mcps.txt")"
 [[ "$(wc -l <"$MCP_LOG")" -eq "$MCP_COUNT" ]] || fail "not every MCP server in mcps.txt was added"
@@ -163,5 +168,6 @@ PATH="$MOCK_BIN:$PATH" PLUGIN_LOG="$TMP_HOME/fresh-plugin.log" MCP_LOG="$TMP_HOM
     fail "fresh install did not write the status line"
 [[ "$(yq -p toml -o json -I0 '.features' "$FRESH_HOME/.codex/config.toml" | jq -cS .)" == '{"multi_agent":false,"multi_agent_v2":true}' ]] ||
     fail "fresh install did not write the feature flags"
+grep -qxF 'shopify@openai-curated' "$TMP_HOME/fresh-plugin.log" || fail "fresh install did not add a plugin missing from config.toml"
 
 echo "[codex test] OK"

@@ -76,6 +76,9 @@ else
     done <"$CUR_DIR/marketplaces.txt"
 
     installed_plugins="$(codex plugin list --json </dev/null 2>/dev/null | jq -r '.installed[]?.pluginId // empty' || true)"
+    # `codex plugin list` omits some installed plugins (e.g. shopify@openai-curated), so a [plugins."<id>"] entry
+    # in config.toml also counts; this keeps a plugin the user disabled (enabled = false) from being re-added too
+    installed_plugins+=$'\n'"$(yq -p toml -o yaml '.plugins // {} | keys | .[]' "$CODEX_CONFIG")"
     while read -r plugin || [[ -n "$plugin" ]]; do
         case "$plugin" in
         "" | \#*) continue ;;
