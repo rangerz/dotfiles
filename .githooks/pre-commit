@@ -42,7 +42,8 @@ git checkout-index -a --prefix="$index/"
 # Run every installer self-check, same set as scripts/check.sh; scripts/ covers top-level files too
 for test in "$index"/*/test-install.sh "$index"/agents/*/test-install.sh; do
     [[ -f "$test" ]] || continue
-    "$test"
+    # `git commit -- <paths>` points GIT_INDEX_FILE at a temp index; tests that run git in their own repos must not inherit it
+    env -u GIT_INDEX_FILE "$test"
 done
 
 ((${#scripts[@]} > 0)) || exit 0
