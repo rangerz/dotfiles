@@ -37,7 +37,7 @@ dotfiles/
 ├── agents/       # AI coding agent 設定
 │   ├── claude/   # Claude Code 設定、ccstatusline、plugins
 │   ├── agy/      # Antigravity CLI (agy)：設定、status line、全域指令、next steps hook、從 Claude 匯入的 plugins、MCPs
-│   ├── codex/    # Codex hooks 與 skills
+│   ├── codex/    # Codex：status line、全域指令、next steps hook、plugins、MCPs
 │   ├── global.md # Claude Code、Codex 與 agy 共用的全域指令
 │   └── mcps.txt  # Claude Code、Codex 與 agy 共用的 MCP servers
 ├── docs/         # 筆記：macOS、WSL、winget、vscode 等
