@@ -5,7 +5,6 @@ CUR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 CODEX_DIR="$HOME/.codex"
 HOOKS_DIR="$CODEX_DIR/hooks"
 HOOK_SCRIPT="$HOOKS_DIR/next_steps.sh"
-OLD_HOOK_SCRIPT="$HOOKS_DIR/next_steps.py"
 HOOK_CONFIG="$CODEX_DIR/hooks.json"
 # Global instructions shared with Claude
 AGENTS_SRC="$(cd "$CUR_DIR/.." && pwd)/global.md"
@@ -13,7 +12,6 @@ AGENTS_MD="$CODEX_DIR/AGENTS.md"
 CODEX_CONFIG="$CODEX_DIR/config.toml"
 STATUS_LINE_CONFIG="$CUR_DIR/config/status-line.toml"
 HOOK_COMMAND="bash \"$HOOK_SCRIPT\""
-OLD_HOOK_COMMAND="python3 \"$OLD_HOOK_SCRIPT\""
 
 if ! command -v yq >/dev/null 2>&1; then
     echo "[codex] yq is required to apply TOML settings; install the brew module first" >&2
@@ -30,13 +28,6 @@ source "$CUR_DIR/../link.sh"
 
 link "$AGENTS_SRC" "$AGENTS_MD"
 link "$CUR_DIR/hooks/next_steps.sh" "$HOOK_SCRIPT"
-if [[ -L "$OLD_HOOK_SCRIPT" ]]; then
-    OLD_HOOK_TARGET="$(readlink "$OLD_HOOK_SCRIPT")"
-    if [[ "$OLD_HOOK_TARGET" == "$CUR_DIR/hooks/next_steps.py" ||
-        "$OLD_HOOK_TARGET" == "$CUR_DIR/hooks/next_steps_legacy.py" ]]; then
-        rm "$OLD_HOOK_SCRIPT"
-    fi
-fi
 
 trap '[[ -z "${TEMP_CONFIG:-}" ]] || rm -f "$TEMP_CONFIG"; [[ -z "${TEMP_HOOK_CONFIG:-}" ]] || rm -f "$TEMP_HOOK_CONFIG"' EXIT
 if [[ -e "$CODEX_CONFIG" ]]; then
@@ -54,12 +45,11 @@ if [[ ! -f "$HOOK_CONFIG" ]]; then
     printf '{}\n' >"$HOOK_CONFIG"
 fi
 TEMP_HOOK_CONFIG="$(mktemp "$CODEX_DIR/hooks.json.XXXXXX")"
-jq --arg command "$HOOK_COMMAND" --arg old_command "$OLD_HOOK_COMMAND" '
+jq --arg command "$HOOK_COMMAND" '
     .hooks = (.hooks // {}) |
     .hooks.Stop = (
-        ((.hooks.Stop // []) | map(.hooks = ((.hooks // []) | map(select(.command != $old_command)))))
-        | map(select(.hooks | length > 0))
-        | if any(.[]; any(.hooks[]; .command == $command)) then . else . + [{"hooks": [{"type": "command", "command": $command, "timeout": 10, "statusMessage": "Preparing next steps"}]}] end
+        (.hooks.Stop // [])
+        | if any(.[]; any(.hooks[]?; .command == $command)) then . else . + [{"hooks": [{"type": "command", "command": $command, "timeout": 10, "statusMessage": "Preparing next steps"}]}] end
     )
 ' "$HOOK_CONFIG" >"$TEMP_HOOK_CONFIG"
 mv "$TEMP_HOOK_CONFIG" "$HOOK_CONFIG"

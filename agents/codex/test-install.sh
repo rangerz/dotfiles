@@ -8,7 +8,6 @@ trap 'rm -rf "$TMP_HOME"' EXIT
 
 CODEX_DIR="$TMP_HOME/.codex"
 HOOK_SCRIPT="$CODEX_DIR/hooks/next_steps.sh"
-OLD_HOOK_SCRIPT="$CODEX_DIR/hooks/next_steps.py"
 HOOK_CONFIG="$CODEX_DIR/hooks.json"
 AGENTS_MD="$CODEX_DIR/AGENTS.md"
 AGENTS_SRC="$(cd "$CUR_DIR/.." && pwd)/global.md"
@@ -69,7 +68,6 @@ chmod +x "$MOCK_BIN/codex"
 
 mkdir -p "$CODEX_DIR"
 mkdir -p "$CODEX_DIR/hooks"
-ln -s "$CUR_DIR/hooks/next_steps_legacy.py" "$OLD_HOOK_SCRIPT"
 echo "my instructions" >"$AGENTS_MD"
 cat >"$CODEX_DIR/config.toml" <<'EOF'
 model = "gpt-5-codex"
@@ -107,7 +105,6 @@ grep -qxF 'mcp add atlassian --url https://mcp.atlassian.com/v2/mcp' "$MCP_LOG" 
 [[ "$(cat "$AGENTS_MD.bak")" == "my instructions" ]] || fail "existing AGENTS.md was not backed up"
 [[ -L "$HOOK_SCRIPT" ]] || fail "hook script was not symlinked"
 [[ "$(readlink "$HOOK_SCRIPT")" == "$CUR_DIR/hooks/next_steps.sh" ]] || fail "hook points to the wrong repo path"
-[[ ! -e "$OLD_HOOK_SCRIPT" && ! -L "$OLD_HOOK_SCRIPT" ]] || fail "install left the obsolete hook symlink"
 [[ "$(jq -r --arg command "$HOOK_COMMAND" '[.hooks.Stop[].hooks[] | select(.command == $command)] | length' "$HOOK_CONFIG")" == 1 ]] || fail "hook command was not registered once"
 grep -qF 'model = "gpt-5-codex"' "$CODEX_DIR/config.toml" || fail "existing Codex config was changed"
 grep -qF 'theme = "my-theme"' "$CODEX_DIR/config.toml" || fail "existing TUI config was changed"
@@ -139,12 +136,10 @@ hook_output="$(printf '%s' '{"last_assistant_message":"Done\n\nNext steps:"}' | 
 hook_output="$(printf '%s' '{"stop_hook_active":true,"last_assistant_message":"Done"}' | bash "$HOOK_SCRIPT")"
 [[ -z "$hook_output" ]] || fail "hook continued an already-continued turn"
 
-ln -s "$CUR_DIR/hooks/next_steps_legacy.py" "$OLD_HOOK_SCRIPT"
 HOME="$TMP_HOME" "$CUR_DIR/uninstall.sh" >/dev/null
 [[ ! -e "$HOOK_SCRIPT" && ! -L "$HOOK_SCRIPT" ]] || fail "uninstall left the repo symlink"
 [[ ! -L "$AGENTS_MD" && "$(cat "$AGENTS_MD")" == edited ]] || fail "uninstall did not restore AGENTS.md from .bak"
 [[ ! -e "$AGENTS_MD.bak" ]] || fail "uninstall left AGENTS.md.bak"
-[[ ! -e "$OLD_HOOK_SCRIPT" && ! -L "$OLD_HOOK_SCRIPT" ]] || fail "uninstall left the obsolete hook symlink"
 [[ "$(jq -r '[.hooks.Stop[].hooks[] | select(.command == "echo custom")] | length' "$HOOK_CONFIG")" == 1 ]] || fail "uninstall removed the custom Stop hook"
 [[ "$(jq -r '.hooks.OtherEvent[0].hooks[0].command' "$HOOK_CONFIG")" == "echo keep" ]] || fail "uninstall changed another event hook"
 
