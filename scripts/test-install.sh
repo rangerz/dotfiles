@@ -122,4 +122,29 @@ if git -C "$project" config core.hooksPath >/dev/null; then
     fail "session-start hook set core.hooksPath outside the cloud"
 fi
 
+# `git commit -- <paths>` sets GIT_INDEX_FILE to a temp index; the pre-commit hook must not leak it
+# into the module tests, which run git in their own repos
+hooked="$TMP_HOME/hooked"
+git init -q -b main "$hooked"
+git -C "$hooked" config core.hooksPath "$REPO/.githooks"
+mkdir -p "$hooked/mod"
+cat >"$hooked/mod/test-install.sh" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+repo="$(mktemp -d)"
+trap 'rm -rf "$repo"' EXIT
+git init -q "$repo"
+touch "$repo/f"
+git -C "$repo" add f
+git -C "$repo" -c user.name=test -c user.email=test@example.com -c commit.gpgSign=false commit -qm inner
+EOF
+chmod +x "$hooked/mod/test-install.sh"
+git -C "$hooked" add -A
+git_commit "$hooked" base --no-verify
+echo a >"$hooked/a.txt"
+echo b >"$hooked/b.txt"
+git -C "$hooked" add a.txt b.txt
+git_commit "$hooked" partial -- a.txt >/dev/null 2>&1 || fail "pre-commit hook broke a 'git commit -- <paths>' commit"
+[[ "$(git -C "$hooked" show --name-only --format= HEAD)" == a.txt ]] || fail "partial commit did not commit only a.txt"
+
 echo "[scripts test] OK"
