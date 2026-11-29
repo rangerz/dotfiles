@@ -205,5 +205,19 @@ HOME="$TMP_HOME" "$CUR_DIR/uninstall.sh" >/dev/null
 [[ ! -L "$GEMINI_MD" && "$(cat "$GEMINI_MD")" == edited ]] || fail "uninstall did not restore GEMINI.md from .bak"
 [[ ! -e "$GEMINI_MD.bak" ]] || fail "uninstall left GEMINI.md.bak"
 [[ "$(jq -c 'keys' "$HOOKS_JSON")" == '["mine"]' ]] || fail "uninstall did not remove only the next steps hook"
+# Our status line points into the repo, which the top-level uninstall deletes; other settings stay
+[[ "$(jq 'has("statusLine")' "$SETTINGS")" == false ]] || fail "uninstall left the repo status line"
+[[ "$(jq -s '.[0] == (.[1] | del(.statusLine))' "$SETTINGS" "$REPO_SETTINGS")" == true ]] || fail "uninstall changed other settings"
+[[ "$(stat -f %Lp "$SETTINGS" 2>/dev/null || stat -c %a "$SETTINGS")" == 600 ]] || fail "uninstall changed settings.json permissions"
+
+# A status line the user set up is not ours: keep it
+jq '.statusLine = {type: "command", command: "my-statusline", enabled: true}' "$SETTINGS" >"$SETTINGS.tmp" && mv "$SETTINGS.tmp" "$SETTINGS"
+HOME="$TMP_HOME" "$CUR_DIR/uninstall.sh" >/dev/null
+[[ "$(jq -r '.statusLine.command' "$SETTINGS")" == my-statusline ]] || fail "uninstall removed a status line it did not set"
+
+# Invalid settings.json: left untouched, and the rest of uninstall still runs
+echo '{oops' >"$SETTINGS"
+HOME="$TMP_HOME" "$CUR_DIR/uninstall.sh" >/dev/null || fail "uninstall failed on invalid settings.json"
+[[ "$(cat "$SETTINGS")" == '{oops' ]] || fail "uninstall modified an invalid settings.json"
 
 echo "[agy test] OK"
