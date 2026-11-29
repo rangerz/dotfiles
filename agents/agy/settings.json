@@ -8,9 +8,7 @@
     "enabled": true
   },
   "permissions": {
-    "allow": [
-      "command(regex:^git (status|diff|log|show|blame|rev-parse|ls-files)( ([^- ;|&<>$`(){}][^ ;|&<>$`(){}]*|-[^- ;|&<>$`(){}][^ ;|&<>$`(){}]*|--|--[^o ;|&<>$`(){}][^ ;|&<>$`(){}]*|--o|--o[^u ;|&<>$`(){}][^ ;|&<>$`(){}]*|--ou|--ou[^t ;|&<>$`(){}][^ ;|&<>$`(){}]*))*$)"
-    ],
+    "allow": [],
     "deny": [
       "command(rm -rf)",
       "command(sudo)",
