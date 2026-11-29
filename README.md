@@ -110,7 +110,7 @@ agy cannot add marketplaces from GitHub, so it has no plugin list of its own. `a
 
 - topgrade keeps them in sync: after it updates the Claude Code plugins, it runs `agy plugin import claude --force` (see `topgrade/topgrade.toml`). Plugins you disabled in agy stay disabled.
 - Plugins removed from Claude Code are not removed from agy.
-- Plugins built only for Claude Code do nothing in agy. For example, `next-steps` only has a Claude Code hook (`hooks/register.tsx`), so agy imports it without any component. `agents/agy/install.sh` adds the same behavior as a Stop hook in `~/.gemini/config/hooks.json` instead, reusing the Codex hook (`agents/codex/hooks/next_steps.sh`).
+- Plugins built only for Claude Code do nothing in agy. For example, `next-steps` only has a Claude Code hook (`hooks/register.tsx`), so agy imports it without any component. `agents/agy/install.sh` adds the same behavior as a Stop hook in `~/.gemini/config/hooks.json` instead, reusing the Codex hook (`agents/codex/hooks/next_steps.sh`). The Codex and agy next steps hook does not trigger on answers under 200 characters; the Claude Code plugin has no such limit.
 
 ## License
 
