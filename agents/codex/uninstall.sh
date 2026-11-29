@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-CODEX_DIR="$HOME/.codex"
+CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
 HOOK_SCRIPT="$CODEX_DIR/hooks/next_steps.sh"
 HOOK_CONFIG="$CODEX_DIR/hooks.json"
 HOOK_COMMAND="bash \"$HOOK_SCRIPT\""
 
-if [[ -f "$HOOK_CONFIG" ]] && ! command -v jq >/dev/null 2>&1; then
+if [[ -f "$HOOK_CONFIG" && ! -L "$HOOK_CONFIG" ]] && ! command -v jq >/dev/null 2>&1; then
     echo "[codex] jq is required to update hooks.json; install the brew module first" >&2
     exit 1
 fi
 
 trap '[[ -z "${TEMP_HOOK_CONFIG:-}" ]] || rm -f "$TEMP_HOOK_CONFIG"' EXIT
-if [[ -f "$HOOK_CONFIG" ]]; then
+# A symlink is shared with another config dir (a clausona profile): install never wrote it, so leave it
+if [[ -f "$HOOK_CONFIG" && ! -L "$HOOK_CONFIG" ]]; then
     TEMP_HOOK_CONFIG="$(mktemp "$CODEX_DIR/hooks.json.XXXXXX")"
     jq --arg command "$HOOK_COMMAND" '
     if .hooks.Stop then

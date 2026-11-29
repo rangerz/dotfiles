@@ -3,6 +3,8 @@
 set -euo pipefail
 
 CUR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
+# A caller's CLAUDE_CONFIG_DIR would send install.sh into the real config dir
+unset CLAUDE_CONFIG_DIR
 TMP_HOME="$(mktemp -d)"
 trap 'rm -rf "$TMP_HOME"' EXIT
 
@@ -143,6 +145,24 @@ rm -f "$CCSTATUS" "$CCSTATUS.bak"
 ln -s "$TMP_HOME/elsewhere.json" "$CCSTATUS"
 env -u XDG_CONFIG_HOME HOME="$TMP_HOME" "$CUR_DIR/uninstall.sh" >/dev/null || fail "uninstall failed on a foreign ccstatusline link"
 [[ "$(readlink "$CCSTATUS")" == "$TMP_HOME/elsewhere.json" ]] || fail "uninstall changed a ccstatusline link it did not create"
+
+# CLAUDE_CONFIG_DIR: install and uninstall use it instead of ~/.claude
+ALT_HOME="$TMP_HOME/alt-home"
+ALT_DIR="$TMP_HOME/claude-work"
+mkdir -p "$ALT_HOME"
+alt() { env -u XDG_CONFIG_HOME HOME="$ALT_HOME" CLAUDE_CONFIG_DIR="$ALT_DIR" PATH="$TMP_HOME/bin:$PATH" CLAUDE_LOG="$TMP_HOME/alt.log" "$@" >/dev/null 2>&1; }
+alt "$CUR_DIR/install.sh" || fail "install failed with CLAUDE_CONFIG_DIR"
+[[ "$(readlink "$ALT_DIR/CLAUDE.md")" == "$AGENTS_MD" ]] || fail "CLAUDE.md not linked in CLAUDE_CONFIG_DIR"
+[[ "$(jq -S . "$ALT_DIR/settings.json")" == "$(jq -S . "$REPO")" ]] || fail "settings.json not written to CLAUDE_CONFIG_DIR"
+[[ ! -e "$ALT_HOME/.claude" ]] || fail "install touched ~/.claude despite CLAUDE_CONFIG_DIR"
+alt "$CUR_DIR/uninstall.sh" || fail "uninstall failed with CLAUDE_CONFIG_DIR"
+[[ ! -e "$ALT_DIR/CLAUDE.md" && ! -L "$ALT_DIR/CLAUDE.md" ]] || fail "uninstall left CLAUDE.md in CLAUDE_CONFIG_DIR"
+# A settings.json symlink (a clausona profile sharing the primary's) is left alone, not replaced with a copy
+echo '{"shared":true}' >"$TMP_HOME/shared-settings.json"
+ln -sfn "$TMP_HOME/shared-settings.json" "$ALT_DIR/settings.json"
+alt "$CUR_DIR/install.sh" || fail "install failed on a settings.json symlink"
+[[ "$(readlink "$ALT_DIR/settings.json")" == "$TMP_HOME/shared-settings.json" ]] || fail "install replaced the settings.json symlink"
+[[ "$(cat "$TMP_HOME/shared-settings.json")" == '{"shared":true}' ]] || fail "install wrote through the settings.json symlink"
 
 # notify.sh: uses the first tool found (osascript, powershell.exe, notify-send) and is a no-op with none
 NOTIFY="$CUR_DIR/hooks/notify.sh"

@@ -82,6 +82,8 @@ git skip git/configs/work.ini
 
 Edit `agents/global.md` to change all of them. If any of these paths already exists as a real file or a link to somewhere else, the installer renames it to `.bak` first. An older `.bak` is kept as `.bak.<timestamp>`, so `.bak` always holds the file moved away last. Uninstall removes the link and moves `.bak` back.
 
+The Claude and Codex installers use `$CLAUDE_CONFIG_DIR` and `$CODEX_HOME` instead of `~/.claude` and `~/.codex` when set, so you can set up a second account with the same config: `CLAUDE_CONFIG_DIR=~/.claude-work agents/claude/install.sh`. Run uninstall with the same variable. A [clausona](https://github.com/larcane97/clausona) profile already shares these files with `~/.claude` and `~/.codex`, so you do not need to run the installers for it. If you do, they skip `settings.json`, `config.toml` and `hooks.json` when those are symlinks.
+
 ## Claude Code Settings
 
 `agents/claude/install.sh` does not symlink `agents/claude/settings.json`, because Claude Code rewrites `~/.claude/settings.json` itself. It merges the repo file into it with `jq`:

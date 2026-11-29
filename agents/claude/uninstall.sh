@@ -19,7 +19,7 @@ if [[ -L "$TARGET" && "$(readlink "$TARGET")" == "$CUR_DIR/ccstatusline.json" ]]
 fi
 
 # Remove the CLAUDE.md link only if it points into this repo
-CLAUDE_MD="$HOME/.claude/CLAUDE.md"
+CLAUDE_MD="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md"
 if [[ -L "$CLAUDE_MD" && "$(readlink "$CLAUDE_MD")" == "$(cd "$CUR_DIR/.." && pwd)/global.md" ]]; then
     rm "$CLAUDE_MD"
     echo "[claude] Removed symlink $CLAUDE_MD"

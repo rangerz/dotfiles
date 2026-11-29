@@ -3,6 +3,8 @@
 set -euo pipefail
 
 CUR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
+# A caller's CODEX_HOME would send install.sh into the real config dir
+unset CODEX_HOME
 TMP_HOME="$(mktemp -d)"
 trap 'rm -rf "$TMP_HOME"' EXIT
 
@@ -179,5 +181,44 @@ PATH="$MOCK_BIN:$PATH" PLUGIN_LOG="$TMP_HOME/empty-plugin.log" MCP_LOG="$TMP_HOM
 [[ "$(yq -p toml -o json -I0 '.features' "$EMPTY_HOME/.codex/config.toml" | jq -cS .)" == '{"multi_agent_v2":true}' ]] ||
     fail "empty config did not get the feature flags"
 grep -qxF 'shopify@openai-curated' "$TMP_HOME/fresh-plugin.log" || fail "fresh install did not add a plugin missing from config.toml"
+
+# CODEX_HOME: install and uninstall use it instead of ~/.codex
+ALT_HOME="$TMP_HOME/alt-home"
+ALT_DIR="$TMP_HOME/codex-work"
+alt() { PATH="$MOCK_BIN:$PATH" PLUGIN_LOG="$TMP_HOME/alt-plugin.log" MCP_LOG="$TMP_HOME/alt-mcp.log" HOME="$ALT_HOME" CODEX_HOME="$ALT_DIR" "$@" >/dev/null; }
+alt "$CUR_DIR/install.sh" || fail "install failed with CODEX_HOME"
+[[ "$(readlink "$ALT_DIR/AGENTS.md")" == "$AGENTS_SRC" ]] || fail "AGENTS.md not linked in CODEX_HOME"
+[[ -L "$ALT_DIR/hooks/next_steps.sh" ]] || fail "hook script not linked in CODEX_HOME"
+jq -e --arg c "bash \"$ALT_DIR/hooks/next_steps.sh\"" 'any(.hooks.Stop[].hooks[]; .command == $c)' "$ALT_DIR/hooks.json" >/dev/null ||
+    fail "hooks.json in CODEX_HOME does not point at its own hook script"
+[[ -s "$ALT_DIR/config.toml" ]] || fail "config.toml not written to CODEX_HOME"
+[[ ! -e "$ALT_HOME/.codex" ]] || fail "install touched ~/.codex despite CODEX_HOME"
+alt "$CUR_DIR/uninstall.sh" || fail "uninstall failed with CODEX_HOME"
+[[ ! -e "$ALT_DIR/AGENTS.md" && ! -L "$ALT_DIR/AGENTS.md" ]] || fail "uninstall left AGENTS.md in CODEX_HOME"
+[[ "$(jq '.hooks.Stop // [] | length' "$ALT_DIR/hooks.json")" == 0 ]] || fail "uninstall left the hook in CODEX_HOME"
+# config.toml and hooks.json symlinks (a clausona profile sharing the primary's) are left alone by install and uninstall
+SHARED_DIR="$TMP_HOME/shared"
+mkdir -p "$SHARED_DIR"
+printf 'model = "shared"\n' >"$SHARED_DIR/config.toml"
+printf '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo shared"}]}]}}\n' >"$SHARED_DIR/hooks.json"
+cp "$SHARED_DIR/config.toml" "$SHARED_DIR/hooks.json" "$TMP_HOME/"
+for f in config.toml hooks.json; do ln -sfn "$SHARED_DIR/$f" "$ALT_DIR/$f"; done
+alt "$CUR_DIR/install.sh" || fail "install failed on shared config symlinks"
+alt "$CUR_DIR/uninstall.sh" || fail "uninstall failed on shared config symlinks"
+for f in config.toml hooks.json; do
+    [[ "$(readlink "$ALT_DIR/$f")" == "$SHARED_DIR/$f" ]] || fail "$f symlink was replaced"
+    cmp -s "$SHARED_DIR/$f" "$TMP_HOME/$f" || fail "shared $f was written through the symlink"
+done
+# A dangling config.toml symlink: install still runs the plugin step and does not create the target
+rm -f "$TMP_HOME/alt-plugin.log"
+ln -sfn "$TMP_HOME/missing.toml" "$ALT_DIR/config.toml"
+alt "$CUR_DIR/install.sh" || fail "install failed on a dangling config.toml symlink"
+[[ -L "$ALT_DIR/config.toml" && ! -e "$ALT_DIR/config.toml" ]] || fail "install wrote through a dangling config.toml symlink"
+grep -qxF 'shopify@openai-curated' "$TMP_HOME/alt-plugin.log" || fail "plugin step did not run with a dangling config.toml"
+# Uninstall without jq works when hooks.json is a symlink (jq is not needed then)
+for command_name in readlink rm; do ln -sf "$(command -v "$command_name")" "$MISSING_JQ_BIN/$command_name"; done
+PATH="$MISSING_JQ_BIN" HOME="$ALT_HOME" CODEX_HOME="$ALT_DIR" /bin/bash "$CUR_DIR/uninstall.sh" >/dev/null 2>&1 ||
+    fail "uninstall required jq for a symlinked hooks.json"
+[[ ! -e "$ALT_DIR/AGENTS.md" && ! -L "$ALT_DIR/AGENTS.md" ]] || fail "uninstall without jq left AGENTS.md"
 
 echo "[codex test] OK"

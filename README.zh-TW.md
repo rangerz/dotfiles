@@ -82,6 +82,8 @@ git skip git/configs/work.ini
 
 要同時修改全部，編輯 `agents/global.md` 即可。如果這些路徑已經有一般檔案，或是指向其他位置的連結，安裝程式會先把它改名成 `.bak`。原本已經存在的 `.bak` 會改名成 `.bak.<時間戳記>` 保留下來，所以 `.bak` 永遠是最後一次被移開的檔案。解除安裝時會移除連結，並把 `.bak` 搬回原位。
 
+有設定 `$CLAUDE_CONFIG_DIR` 和 `$CODEX_HOME` 時，Claude 和 Codex 的安裝程式會用它們取代 `~/.claude` 和 `~/.codex`，所以可以把同一份設定裝到第二個帳號：`CLAUDE_CONFIG_DIR=~/.claude-work agents/claude/install.sh`。解除安裝時也要帶同一個變數。[clausona](https://github.com/larcane97/clausona) 的 profile 已經和 `~/.claude`、`~/.codex` 共用這些檔案，不需要對它跑安裝程式。如果還是跑了，`settings.json`、`config.toml` 和 `hooks.json` 是 symlink 時會被跳過。
+
 ## Claude Code 設定
 
 `agents/claude/install.sh` 不會用 symlink 連結 `agents/claude/settings.json`，因為 Claude Code 會自己改寫 `~/.claude/settings.json`。安裝時改用 `jq` 把 repo 裡的檔案合併進去：

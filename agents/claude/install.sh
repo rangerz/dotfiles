@@ -6,11 +6,13 @@ CUR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 AGENTS_MD="$(cd "$CUR_DIR/.." && pwd)/global.md"
 
 AGENT=claude
+# Honor CLAUDE_CONFIG_DIR so a second account can get the same setup
+CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 # shellcheck source=agents/link.sh
 source "$CUR_DIR/../link.sh"
 
 link "$CUR_DIR/ccstatusline.json" "${XDG_CONFIG_HOME:-$HOME/.config}/ccstatusline/settings.json"
-link "$AGENTS_MD" "$HOME/.claude/CLAUDE.md"
+link "$AGENTS_MD" "$CLAUDE_DIR/CLAUDE.md"
 
 # brew's bin is not on PATH yet when called from the top-level install.sh; claude may come from elsewhere, so check jq too
 if ! command -v claude >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
@@ -23,9 +25,12 @@ if ! command -v claude >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
 fi
 
 # Merge tracked settings into the live file (repo wins); not a symlink because Claude rewrites this file
-SETTINGS="$HOME/.claude/settings.json"
+SETTINGS="$CLAUDE_DIR/settings.json"
 if ! command -v jq >/dev/null 2>&1; then
     echo "[claude] jq not found, skipping settings merge."
+elif [[ -L "$SETTINGS" ]]; then
+    # Shared with another config dir (a clausona profile); mv would replace the link with a copy
+    echo "[claude] $SETTINGS is a symlink (shared config), skipping settings merge."
 else
     [[ -f "$SETTINGS" ]] || echo '{}' >"$SETTINGS"
     # Same dir keeps mv atomic; mktemp creates 0600, so restore 0644
