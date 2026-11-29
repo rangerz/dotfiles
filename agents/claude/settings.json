@@ -21,10 +21,11 @@
   "hooks": {
     "Notification": [
       {
+        "matcher": "permission_prompt",
         "hooks": [
           {
             "type": "command",
-            "command": "command -v osascript >/dev/null && osascript -e 'display notification \"Claude needs input\" with title \"Claude Code\" sound name \"Ping\"' || true"
+            "command": "bash ~/.dotfiles/agents/claude/hooks/notify.sh 'Claude needs input' Ping || true"
           }
         ]
       }
@@ -34,7 +35,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v osascript >/dev/null && osascript -e 'display notification \"Done\" with title \"Claude Code\" sound name \"Glass\"' || true"
+            "command": "bash ~/.dotfiles/agents/claude/hooks/notify.sh Done Glass || true"
           }
         ]
       }

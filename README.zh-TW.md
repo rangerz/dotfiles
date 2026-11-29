@@ -35,7 +35,7 @@ Linux 支援 WSL 與其他發行版（Homebrew 的前置套件可透過 apt、dn
 dotfiles/
 ├── brew/         # Homebrew 套件與腳本
 ├── agents/       # AI coding agent 設定
-│   ├── claude/   # Claude Code 設定、ccstatusline、plugins
+│   ├── claude/   # Claude Code 設定、ccstatusline、通知 hook、plugins
 │   ├── agy/      # Antigravity CLI (agy)：設定、status line、全域指令、next steps hook、從 Claude 匯入的 plugins、MCPs
 │   ├── codex/    # Codex：status line、feature flags、全域指令、next steps hook、plugins、MCPs
 │   ├── global.md # Claude Code、Codex 與 agy 共用的全域指令
@@ -89,10 +89,15 @@ git skip git/configs/work.ini
 - repo 檔案中的 key 會覆蓋 `~/.claude/settings.json` 中相同的 key。
 - 只存在本機的 key（例如 `permissions.allow`）會保留。
 - `permissions.deny` 會合併而不是取代：你在本機加的禁止規則會保留，再補上 repo 裡的規則。
-- `hooks` 的每個 event（例如 `Stop`）也用同樣方式合併：本機的 hook 會保留，再補上 repo 裡的 hook。如果改了 repo hook 的指令，要自己從 `~/.claude/settings.json` 刪掉舊的，不然兩個都會執行。
+- `hooks` 的每個 event（例如 `Stop`）也用同樣方式合併：本機的 hook 會保留，再補上 repo 裡的 hook。如果改了 repo hook 的任何內容（指令或 matcher），要自己從 `~/.claude/settings.json` 刪掉舊的，不然兩個都會執行。
 - 從 repo 檔案刪除某個 key，不會連帶刪除本機的設定。
 
 如果用 `/model` 或 `/config` 改了 repo 有追蹤的設定，下次安裝時會被改回來。請改為編輯 `agents/claude/settings.json`。
+
+桌面通知（`agents/claude/hooks/notify.sh`）會在 Claude 完成或要求權限時跳出，預設開啟、沒有聲音。要在某台機器上調整，在 `~/.claude/settings.json`（不是 repo 裡的檔案）的 `env` 加上下列設定，再開新的 session：
+
+- `"CLAUDE_NOTIFY": "0"` 關閉通知。
+- `"CLAUDE_NOTIFY_SOUND": "1"` 開啟聲音（macOS 和 WSL）。
 
 ## Antigravity CLI（agy）設定
 

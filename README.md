@@ -35,7 +35,7 @@ Linux support covers WSL and other distros (apt, dnf, yum, pacman, apk for Homeb
 dotfiles/
 ├── brew/         # Homebrew packages and scripts
 ├── agents/       # AI coding agent configs
-│   ├── claude/   # Claude Code settings, ccstatusline, plugins
+│   ├── claude/   # Claude Code settings, ccstatusline, notification hook, plugins
 │   ├── agy/      # Antigravity CLI (agy): settings, status line, instructions, next steps hook, plugins from Claude, MCPs
 │   ├── codex/    # Codex: status line, feature flags, instructions, next steps hook, plugins, MCPs
 │   ├── global.md # Global instructions shared by Claude Code, Codex and agy
@@ -89,10 +89,15 @@ Edit `agents/global.md` to change all of them. If any of these paths already exi
 - Keys in the repo file overwrite the same keys in `~/.claude/settings.json`.
 - Keys that exist only locally (for example `permissions.allow`) are kept.
 - `permissions.deny` is merged, not replaced: deny rules you added locally are kept, and the repo's rules are added.
-- Each `hooks` event (for example `Stop`) is merged the same way: your local hooks are kept, and the repo's hooks are added. If you change a repo hook's command, remove the old one from `~/.claude/settings.json` yourself, or both run.
+- Each `hooks` event (for example `Stop`) is merged the same way: your local hooks are kept, and the repo's hooks are added. If you change anything in a repo hook (its command or matcher), remove the old one from `~/.claude/settings.json` yourself, or both run.
 - Removing a key from the repo file does not remove it locally.
 
 If you change a tracked setting with `/model` or `/config`, the next install changes it back. Edit `agents/claude/settings.json` instead.
+
+Desktop notifications (`agents/claude/hooks/notify.sh`) show when Claude finishes or asks for permission. They are on, with no sound, by default. To change that on one machine, add these to `env` in `~/.claude/settings.json` (not the repo file), then start a new session:
+
+- `"CLAUDE_NOTIFY": "0"` turns notifications off.
+- `"CLAUDE_NOTIFY_SOUND": "1"` turns sound on (macOS and WSL).
 
 ## Antigravity CLI (agy) Settings
 

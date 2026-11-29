@@ -144,4 +144,46 @@ ln -s "$TMP_HOME/elsewhere.json" "$CCSTATUS"
 env -u XDG_CONFIG_HOME HOME="$TMP_HOME" "$CUR_DIR/uninstall.sh" >/dev/null || fail "uninstall failed on a foreign ccstatusline link"
 [[ "$(readlink "$CCSTATUS")" == "$TMP_HOME/elsewhere.json" ]] || fail "uninstall changed a ccstatusline link it did not create"
 
+# notify.sh: uses the first tool found (osascript, powershell.exe, notify-send) and is a no-op with none
+NOTIFY="$CUR_DIR/hooks/notify.sh"
+NBIN="$TMP_HOME/notify-bin"
+NLOG="$TMP_HOME/notify.log"
+mkdir -p "$NBIN"
+for tool in osascript powershell.exe notify-send; do
+    # Args first: the log line is what callers wait for
+    printf '#!/bin/sh\necho "$*" >"%s.args"\necho %s >>"%s"\n' "$NLOG" "$tool" "$NLOG" >"$NBIN/$tool"
+    chmod +x "$NBIN/$tool"
+done
+# PATH holds only the stubs, so the real osascript on macOS is hidden; the toggles start unset whatever the caller has
+run_notify() { env -u CLAUDE_NOTIFY -u CLAUDE_NOTIFY_SOUND PATH="$NBIN" "$@" "$BASH" "$NOTIFY" 'Claude needs input' Ping </dev/null || fail "notify.sh failed"; }
+# Defaults: on, no sound
+rm -f "$NLOG.args"
+run_notify
+grep -qxF -- '-e display notification "Claude needs input" with title "Claude Code"' "$NLOG.args" ||
+    fail "notify.sh default is not on without sound"
+run_notify CLAUDE_NOTIFY_SOUND=1
+grep -qF 'sound name "Ping"' "$NLOG.args" || fail "CLAUDE_NOTIFY_SOUND=1 did not turn sound on"
+rm "$NLOG.args"
+run_notify CLAUDE_NOTIFY=0
+[[ ! -e "$NLOG.args" ]] || fail "CLAUDE_NOTIFY=0 did not turn notifications off"
+notified_by() {
+    : >"$NLOG"
+    run_notify
+    # powershell.exe runs detached, so give it a moment
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        [[ -s "$NLOG" ]] && break
+        sleep 0.1
+    done
+    [[ "$(cat "$NLOG")" == "$1" ]] || fail "notify.sh used '$(cat "$NLOG")', expected '$1'"
+}
+notified_by osascript
+rm "$NBIN/osascript"
+notified_by powershell.exe
+grep -qF "SetAttribute('silent', 'true')" "$NLOG.args" || fail "WSL toast is not silent by default"
+rm "$NBIN/powershell.exe"
+notified_by notify-send
+rm "$NBIN/notify-send"
+notified_by ""
+jq -r '.hooks[][].hooks[].command' "$REPO" | grep -q 'agents/claude/hooks/notify.sh' || fail "settings.json hooks do not call notify.sh"
+
 echo "[claude test] OK"
