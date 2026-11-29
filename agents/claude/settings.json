@@ -11,7 +11,11 @@
     "deny": [
       "Read(//**/.env)",
       "Read(//**/.env.*)",
-      "Read(~/.ssh/**)"
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/gh/hosts.yml)",
+      "Read(//**/*.pem)",
+      "Read(//**/*.key)"
     ]
   },
   "model": "opus",
