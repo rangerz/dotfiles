@@ -98,7 +98,8 @@ git skip git/configs/work.ini
 `agents/agy/install.sh` 不會用 symlink 連結 `agents/agy/settings.json`，因為 agy 會自己改寫 `~/.gemini/antigravity-cli/settings.json`。安裝時改用 `jq` 把 repo 裡的檔案合併進去：
 
 - repo 檔案中的 key 會覆蓋 `~/.gemini/antigravity-cli/settings.json` 中相同的 key。
-- 只存在本機的 key（例如 `permissions.allow`、`model` 或 `trustedWorkspaces`）會保留。
+- 只存在本機的 key（例如 `model` 或 `trustedWorkspaces`）會保留。
+- `permissions.allow` 會被 repo 的清單取代，本機的允許規則不會保留。
 - `permissions.deny` 會合併而不是取代：你在本機加的禁止規則會保留，再補上 repo 裡的規則。
 - 從 repo 檔案刪除某個 key，不會連帶刪除本機的設定。
 

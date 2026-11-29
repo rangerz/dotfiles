@@ -84,7 +84,8 @@ cp "$SETTINGS" "$TMP_HOME/first-settings"
 PATH="$MOCK_BIN:$PATH" AGY_LOG="$AGY_LOG" HOME="$TMP_HOME" "$CUR_DIR/install.sh" >/dev/null
 # Every repo value is applied (deny aside, which is a union, checked below)
 [[ "$(jq -s 'map(del(.permissions.deny)) | .[0] * .[1] == .[0]' "$SETTINGS" "$REPO_SETTINGS")" == true ]] || fail "repo values not applied"
-[[ "$(jq -c .permissions.allow "$SETTINGS")" == '["command(ls)"]' ]] || fail "lost local permissions.allow (shallow merge?)"
+# allow is replaced, not unioned, so a broad local rule cannot outlive a narrowed repo list
+[[ "$(jq -s '.[0].permissions.allow == .[1].permissions.allow' "$SETTINGS" "$REPO_SETTINGS")" == true ]] || fail "permissions.allow is not the repo list"
 [[ "$(jq -c .trustedWorkspaces "$SETTINGS")" == '["/local/path"]' ]] || fail "lost local-only key"
 jq -e '.permissions.deny | index("command(git push --force)")' "$SETTINGS" >/dev/null || fail "dropped a local-only deny rule"
 [[ "$(jq -s '.[1].permissions.deny - .[0].permissions.deny' "$SETTINGS" "$REPO_SETTINGS")" == '[]' ]] || fail "a repo deny rule is missing"

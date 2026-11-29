@@ -98,7 +98,8 @@ If you change a tracked setting with `/model` or `/config`, the next install cha
 `agents/agy/install.sh` does not symlink `agents/agy/settings.json`, because agy rewrites `~/.gemini/antigravity-cli/settings.json` itself. It merges the repo file into it with `jq`:
 
 - Keys in the repo file overwrite the same keys in `~/.gemini/antigravity-cli/settings.json`.
-- Keys that exist only locally (for example `permissions.allow`, `model`, or `trustedWorkspaces`) are kept.
+- Keys that exist only locally (for example `model` or `trustedWorkspaces`) are kept.
+- `permissions.allow` is replaced by the repo list, so local allow rules are dropped.
 - `permissions.deny` is merged, not replaced: deny rules you added locally are kept, and the repo's rules are added.
 - Removing a key from the repo file does not remove it locally.
 
