@@ -43,7 +43,7 @@ set wrapmargin=2    "(wm)
 set laststatus=3    "(ls) status line: 0=never 1=only with split windows 2=always 3=one global line
 set scrolloff=3     "(so) keep 3 lines above and below the cursor
 
-"Highlight the cursor line only in Insert mode
+"Turn off the cursor line highlight when leaving Insert mode
 autocmd InsertLeave * set nocursorline
 autocmd InsertEnter * set cursorline
 

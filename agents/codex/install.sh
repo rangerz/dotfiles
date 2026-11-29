@@ -7,7 +7,7 @@ CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
 HOOKS_DIR="$CODEX_DIR/hooks"
 HOOK_SCRIPT="$HOOKS_DIR/next_steps.sh"
 HOOK_CONFIG="$CODEX_DIR/hooks.json"
-# Global instructions shared with Claude
+# Global instructions shared with Claude and agy
 AGENTS_SRC="$(cd "$CUR_DIR/.." && pwd)/global.md"
 AGENTS_MD="$CODEX_DIR/AGENTS.md"
 CODEX_CONFIG="$CODEX_DIR/config.toml"

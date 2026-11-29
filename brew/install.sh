@@ -62,7 +62,7 @@ add_line_if_missing() {
     mkdir -p "$(dirname "$file")"
     touch "$file"
 
-    # Append only if the exact same line is not present
+    # Append only if no line already contains this text
     if ! grep -qsF "$line" "$file" 2>/dev/null; then
         printf '\n# Homebrew shell environment\n%s\n' "$line" >>"$file"
         echo "Updated: $file"

@@ -5,7 +5,7 @@ plugins=(
     brew   # Homebrew completions
     docker # Docker completions
     direnv # Load/unload .envrc automatically
-    sudo   # sudo with !!
+    sudo   # Press Esc twice to add sudo to the current or last command
 
     # --- Shell usability level ---
     history-substring-search # Search history with arrows

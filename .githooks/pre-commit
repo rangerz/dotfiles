@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Auto-format staged shell scripts with shfmt, then lint them with shellcheck
+# Format and lint staged shell scripts, and run every installer self-check on the staged copy
 set -euo pipefail
 
 for tool in shfmt shellcheck; do
@@ -48,7 +48,6 @@ done
 
 ((${#scripts[@]} > 0)) || exit 0
 
-# Check the staged copy, i.e. what will actually be committed, not the working tree
 fail=0
 for f in "${scripts[@]}"; do
     # Lint the staged copy with -x so it follows `source` (e.g. agents/link.sh)
