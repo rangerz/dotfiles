@@ -129,11 +129,16 @@ stamped=("$AGENTS_MD".bak.*)
 [[ "$(jq -r --arg command "$HOOK_COMMAND" '[.hooks.Stop[].hooks[] | select(.command == $command)] | length' "$HOOK_CONFIG")" == 1 ]] || fail "rerun duplicated the Codex hook"
 [[ "$(grep -c '^status_line =' "$CODEX_DIR/config.toml")" == 1 ]] || fail "rerun duplicated status line"
 yq -p toml -o json '.' "$CODEX_DIR/config.toml" >/dev/null || fail "resulting Codex TOML is invalid"
-hook_output="$(printf '%s' '{"last_assistant_message":"Done"}' | bash "$HOOK_SCRIPT")"
-[[ "$(jq -r '.decision' <<<"$hook_output")" == block ]] || fail "hook did not block for a review"
-hook_output="$(printf '%s' '{"last_assistant_message":"Done\n\nNext steps:"}' | bash "$HOOK_SCRIPT")"
-[[ -z "$hook_output" ]] || fail "hook blocked an answer that already has next steps"
-hook_output="$(printf '%s' '{"stop_hook_active":true,"last_assistant_message":"Done"}' | bash "$HOOK_SCRIPT")"
+# The hook only asks for next steps on answers of 200+ characters, counted as characters, not bytes
+run_hook() { jq -cn --arg m "$1" --argjson extra "${2:-null}" '{last_assistant_message: $m} + ($extra // {})' | bash "$HOOK_SCRIPT"; }
+long="$(printf 'x%.0s' {1..200})"
+[[ "$(run_hook "$long" | jq -r '.decision')" == block ]] || fail "hook did not block a 200-character answer"
+[[ -z "$(run_hook "${long:1}")" ]] || fail "hook blocked a 199-character answer"
+[[ -z "$(run_hook "$(printf '字%.0s' {1..199})")" ]] || fail "hook counted bytes instead of characters"
+[[ -z "$(run_hook "$long
+
+Next steps:")" ]] || fail "hook blocked an answer that already has next steps"
+hook_output="$(run_hook "$long" '{"stop_hook_active": true}')"
 [[ -z "$hook_output" ]] || fail "hook continued an already-continued turn"
 
 HOME="$TMP_HOME" "$CUR_DIR/uninstall.sh" >/dev/null

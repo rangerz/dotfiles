@@ -102,7 +102,8 @@ rm -f "$SETTINGS"
 # The adapter asks for next steps once, only after a normal turn end without them
 TRANSCRIPT="$TMP_HOME/transcript.jsonl"
 run_hook() { jq -cn --arg t "$TRANSCRIPT" "{transcriptPath: \$t} + $1" | bash "$CUR_DIR/hooks/next_steps.sh"; }
-printf '%s\n' '{"type":"USER_INPUT","content":"hi"}' '{"type":"PLANNER_RESPONSE","content":"Done"}' >"$TRANSCRIPT"
+# 200+ characters: the shared hook skips shorter answers
+printf '%s\n' '{"type":"USER_INPUT","content":"hi"}' "$(jq -cn --arg c "$(printf 'x%.0s' {1..200})" '{type: "PLANNER_RESPONSE", content: $c}')" >"$TRANSCRIPT"
 [[ "$(run_hook '{terminationReason: "NO_TOOL_CALL", continuationActive: false}' | jq -r '.decision')" == continue ]] ||
     fail "hook did not ask for next steps"
 run_hook '{terminationReason: "NO_TOOL_CALL", continuationActive: false}' | jq -e '.reason | contains("Next steps:")' >/dev/null ||
