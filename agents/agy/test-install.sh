@@ -126,6 +126,12 @@ run_hook '{terminationReason: "NO_TOOL_CALL", continuationActive: false}' | jq -
 [[ "$(run_hook '{terminationReason: "USER_CANCELED", continuationActive: false}')" == '{}' ]] || fail "hook continued a canceled turn"
 printf '%s\n' '{"type":"PLANNER_RESPONSE","content":"Done\n\nNext steps:\n1. x"}' >"$TRANSCRIPT"
 [[ "$(run_hook '{terminationReason: "NO_TOOL_CALL", continuationActive: false}')" == '{}' ]] || fail "hook blocked an answer with next steps"
+# Lines that are not JSON (a truncated last line, stray text) are skipped, not fatal
+printf '%s\n' '{broken' "$(jq -cn --arg c "$(printf 'y%.0s' {1..200})" '{type: "PLANNER_RESPONSE", content: $c}')" 'not json' '{"type":"PLANNER_RES' >"$TRANSCRIPT"
+[[ "$(run_hook '{terminationReason: "NO_TOOL_CALL", continuationActive: false}' | jq -r '.decision')" == continue ]] ||
+    fail "hook did not read the answer past invalid transcript lines"
+printf '%s\n' 'garbage' '{oops' >"$TRANSCRIPT"
+[[ "$(run_hook '{terminationReason: "NO_TOOL_CALL", continuationActive: false}')" == '{}' ]] || fail "hook failed on a transcript with no valid lines"
 rm "$TRANSCRIPT"
 [[ "$(run_hook '{terminationReason: "NO_TOOL_CALL", continuationActive: false}')" == '{}' ]] || fail "hook blocked without a transcript"
 

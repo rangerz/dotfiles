@@ -9,7 +9,8 @@ input="$(cat)"
 transcript="$(jq -r '.transcriptPath // empty' <<<"$input")"
 last=""
 if [[ -f "$transcript" ]]; then
-    last="$(jq -rs 'map(select(.type == "PLANNER_RESPONSE")) | last | .content // ""' "$transcript")"
+    # Read line by line and skip lines that are not JSON (e.g. one agy is still writing), instead of failing the hook
+    last="$(jq -Rrn '[inputs | fromjson? | select(.type == "PLANNER_RESPONSE")] | last | .content // ""' "$transcript")"
 fi
 
 # Only a normal turn end asks for next steps, and only once per turn (continuationActive)
