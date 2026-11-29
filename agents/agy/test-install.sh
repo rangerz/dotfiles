@@ -88,8 +88,17 @@ PATH="$MOCK_BIN:$PATH" AGY_LOG="$AGY_LOG" HOME="$TMP_HOME" "$CUR_DIR/install.sh"
 [[ "$(jq -s '.[0].permissions.allow == .[1].permissions.allow' "$SETTINGS" "$REPO_SETTINGS")" == true ]] || fail "permissions.allow is not the repo list"
 # Allowed commands run outside the sandbox unprompted, so the repo list holds only read-only git rules:
 # no shell readers (cat ~/.ssh/...) and no repo-defined scripts (npm test after editing package.json)
-jq -e '.permissions.allow | length > 0 and all(startswith("command(regex:git "))' "$REPO_SETTINGS" >/dev/null ||
+jq -e '.permissions.allow | length > 0 and all(startswith("command(regex:^git "))' "$REPO_SETTINGS" >/dev/null ||
     fail "permissions.allow has a rule other than read-only git"
+# --output (and its abbreviations, which git accepts) writes a file outside the sandbox; the rule avoids
+# lookahead so it also works on RE2-style engines. grep -E approximates agy's matcher here
+git_re="$(jq -r '.permissions.allow[0] | capture("^command\\(regex:(?<re>.*)\\)$").re' "$REPO_SETTINGS")"
+for cmd in 'git status' 'git log --oneline -5' 'git diff HEAD~1 -- a.txt' 'git show abc:file'; do
+    grep -Eq -- "$git_re" <<<"$cmd" || fail "git rule does not allow: $cmd"
+done
+for cmd in 'git diff --output=/tmp/x' 'git log --output /tmp/x' 'git diff --stat --out=/tmp/x' 'git show --outp /tmp/x' 'git push' 'git -C /tmp status'; do
+    if grep -Eq -- "$git_re" <<<"$cmd"; then fail "git rule allows: $cmd"; fi
+done
 [[ "$(jq -c .trustedWorkspaces "$SETTINGS")" == '["/local/path"]' ]] || fail "lost local-only key"
 jq -e '.permissions.deny | index("command(git push --force)")' "$SETTINGS" >/dev/null || fail "dropped a local-only deny rule"
 [[ "$(jq -s '.[1].permissions.deny - .[0].permissions.deny' "$SETTINGS" "$REPO_SETTINGS")" == '[]' ]] || fail "a repo deny rule is missing"
