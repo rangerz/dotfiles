@@ -10,10 +10,6 @@ AGENT=claude
 source "$CUR_DIR/../link.sh"
 
 link "$CUR_DIR/ccstatusline.json" "${XDG_CONFIG_HOME:-$HOME/.config}/ccstatusline/settings.json"
-# Drop our old link (agents/claude/CLAUDE.md, now gone) so it is not backed up as a dangling .bak
-if [[ -L "$HOME/.claude/CLAUDE.md" && "$(readlink "$HOME/.claude/CLAUDE.md")" == "$CUR_DIR/CLAUDE.md" ]]; then
-    rm "$HOME/.claude/CLAUDE.md"
-fi
 link "$AGENTS_MD" "$HOME/.claude/CLAUDE.md"
 
 # brew's bin is not on PATH yet when called from the top-level install.sh; claude may come from elsewhere, so check jq too

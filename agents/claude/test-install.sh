@@ -96,14 +96,8 @@ run_install
 [[ "$(readlink "$CLAUDE_MD")" == "$AGENTS_MD" ]] || fail "install did not link CLAUDE.md to the shared global.md"
 [[ "$(readlink "$CLAUDE_MD.bak")" == "$TMP_HOME/other.md" ]] || fail "install did not back up the other CLAUDE.md link"
 
-# Our old link to agents/claude/CLAUDE.md is replaced without a backup
-rm -f "$CLAUDE_MD" "$CLAUDE_MD.bak"
-ln -s "$CUR_DIR/CLAUDE.md" "$CLAUDE_MD"
-run_install
-[[ "$(readlink "$CLAUDE_MD")" == "$AGENTS_MD" ]] || fail "install did not replace the old CLAUDE.md link"
-[[ ! -e "$CLAUDE_MD.bak" && ! -L "$CLAUDE_MD.bak" ]] || fail "install backed up the old CLAUDE.md link"
-
 # The file moved away last goes to .bak; an existing .bak is kept under a timestamp
+rm -f "$CLAUDE_MD.bak"
 ln -s "$TMP_HOME/other.md" "$CLAUDE_MD.bak"
 rm "$CLAUDE_MD"
 echo "edited" >"$CLAUDE_MD"
