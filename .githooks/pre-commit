@@ -39,11 +39,19 @@ index="$(mktemp -d)"
 trap 'rm -rf "$index"' EXIT
 git checkout-index -a --prefix="$index/"
 
+# Tests run git in their own repos, so drop the hook's repo-local env: GIT_INDEX_FILE (`git commit -- <paths>`),
+# GIT_DIR (linked worktrees, where a leaked one lets a test's `git init` turn this repo bare) and the rest
+# Plain assignment so a git error stops the hook (set -e misses failures inside <(...))
+local_vars=$(git rev-parse --local-env-vars)
+unset_env=()
+while IFS= read -r var; do
+    unset_env+=(-u "$var")
+done <<<"$local_vars"
+
 # Run every installer self-check, same set as scripts/check.sh; scripts/ covers top-level files too
 for test in "$index"/*/test-install.sh "$index"/agents/*/test-install.sh; do
     [[ -f "$test" ]] || continue
-    # `git commit -- <paths>` points GIT_INDEX_FILE at a temp index; tests that run git in their own repos must not inherit it
-    env -u GIT_INDEX_FILE "$test"
+    env "${unset_env[@]}" "$test"
 done
 
 ((${#scripts[@]} > 0)) || exit 0

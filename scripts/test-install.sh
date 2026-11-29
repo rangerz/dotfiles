@@ -147,4 +147,12 @@ git -C "$hooked" add a.txt b.txt
 git_commit "$hooked" partial -- a.txt >/dev/null 2>&1 || fail "pre-commit hook broke a 'git commit -- <paths>' commit"
 [[ "$(git -C "$hooked" show --name-only --format= HEAD)" == a.txt ]] || fail "partial commit did not commit only a.txt"
 
+# In a linked worktree git exports GIT_DIR to the hook; a leaked GIT_DIR makes the module test's
+# `git init` reinitialize the main repo as bare
+git -C "$hooked" worktree add -q "$TMP_HOME/wt"
+echo c >"$TMP_HOME/wt/c.txt"
+git -C "$TMP_HOME/wt" add c.txt
+git_commit "$TMP_HOME/wt" worktree >/dev/null 2>&1 || fail "pre-commit hook broke a commit in a linked worktree"
+[[ "$(git -C "$hooked" config core.bare)" == false ]] || fail "pre-commit hook in a linked worktree made the main repo bare"
+
 echo "[scripts test] OK"
