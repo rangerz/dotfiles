@@ -31,8 +31,8 @@ link "$AGENTS_SRC" "$AGENTS_MD"
 link "$CUR_DIR/hooks/next_steps.sh" "$HOOK_SCRIPT"
 
 trap '[[ -z "${TEMP_CONFIG:-}" ]] || rm -f "$TEMP_CONFIG"; [[ -z "${TEMP_HOOK_CONFIG:-}" ]] || rm -f "$TEMP_HOOK_CONFIG"' EXIT
-# yq emits nothing for an empty file, so seed a new config before merging
-[[ -e "$CODEX_CONFIG" ]] || cp "$STATUS_LINE_CONFIG" "$CODEX_CONFIG"
+# yq emits nothing for an empty file, so seed a missing or empty config before merging
+[[ -s "$CODEX_CONFIG" ]] || cp "$STATUS_LINE_CONFIG" "$CODEX_CONFIG"
 TEMP_CONFIG="$(mktemp "$CODEX_DIR/config.toml.XXXXXX")"
 # Replace the status line, and merge our feature flags over the user's other [features] keys
 yq ea -p toml -o toml '

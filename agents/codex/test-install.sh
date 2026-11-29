@@ -168,6 +168,16 @@ PATH="$MOCK_BIN:$PATH" PLUGIN_LOG="$TMP_HOME/fresh-plugin.log" MCP_LOG="$TMP_HOM
     fail "fresh install did not write the status line"
 [[ "$(yq -p toml -o json -I0 '.features' "$FRESH_HOME/.codex/config.toml" | jq -cS .)" == '{"multi_agent":false,"multi_agent_v2":true}' ]] ||
     fail "fresh install did not write the feature flags"
+
+# Empty config.toml: seeded like a fresh install instead of staying empty
+EMPTY_HOME="$TMP_HOME/empty-home"
+mkdir -p "$EMPTY_HOME/.codex"
+: >"$EMPTY_HOME/.codex/config.toml"
+PATH="$MOCK_BIN:$PATH" PLUGIN_LOG="$TMP_HOME/empty-plugin.log" MCP_LOG="$TMP_HOME/empty-mcp.log" HOME="$EMPTY_HOME" "$CUR_DIR/install.sh" >/dev/null
+[[ "$(yq -p toml -o json -I0 '.tui.status_line' "$EMPTY_HOME/.codex/config.toml")" == "$(yq -p toml -o json -I0 '.tui.status_line' "$CUR_DIR/config/status-line.toml")" ]] ||
+    fail "empty config did not get the status line"
+[[ "$(yq -p toml -o json -I0 '.features' "$EMPTY_HOME/.codex/config.toml" | jq -cS .)" == '{"multi_agent":false,"multi_agent_v2":true}' ]] ||
+    fail "empty config did not get the feature flags"
 grep -qxF 'shopify@openai-curated' "$TMP_HOME/fresh-plugin.log" || fail "fresh install did not add a plugin missing from config.toml"
 
 echo "[codex test] OK"
