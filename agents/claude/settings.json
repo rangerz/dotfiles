@@ -9,8 +9,6 @@
   "permissions": {
     "defaultMode": "auto",
     "deny": [
-      "Read(//**/.env)",
-      "Read(//**/.env.*)",
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)",
       "Read(~/.config/gh/hosts.yml)",
