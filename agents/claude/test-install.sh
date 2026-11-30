@@ -64,7 +64,7 @@ cat >"$SETTINGS" <<'EOF'
 {
   "model": "local-model",
   "permissions": { "defaultMode": "local-mode", "allow": ["Bash(ls)"], "deny": ["Read(./local-secret)"] },
-  "hooks": { "Stop": [{ "hooks": [{ "type": "command", "command": "local-stop" }] }] },
+  "hooks": { "Stop": [{ "hooks": [{ "type": "command", "command": "local-stop" }] }, { "hooks": [{ "type": "command", "command": "bash ~/.dotfiles/agents/claude/hooks/notify.sh Done Glass || true" }, { "type": "command", "command": "local-mixed" }] }] },
   "localOnly": true
 }
 EOF
@@ -76,6 +76,9 @@ run_install
 # Merging the repo file again changes nothing only if every repo value is already applied (deny and hooks aside, which are unions, checked below)
 [[ "$(jq -s 'map(del(.permissions.deny, .hooks)) | .[0] * .[1] == .[0]' "$SETTINGS" "$REPO")" == true ]] || fail "repo values not applied"
 jq -e '.hooks.Stop | map(.hooks[].command) | index("local-stop")' "$SETTINGS" >/dev/null || fail "dropped a local Stop hook"
+jq -e '.hooks.Stop | map(.hooks[].command) | index("bash ~/.dotfiles/agents/claude/hooks/notify.sh Done Glass || true") | not' "$SETTINGS" >/dev/null ||
+    fail "kept a stale hook from this repo"
+jq -e '.hooks.Stop | map(.hooks[].command) | index("local-mixed")' "$SETTINGS" >/dev/null || fail "dropped a local hook sharing a group with a repo hook"
 [[ "$(jq -s '.[0].hooks as $live | [(.[1].hooks // {}) | to_entries[] | .key as $e | .value[] | select(. as $h | ($live[$e] // []) | any(. == $h) | not)] | length' "$SETTINGS" "$REPO")" == 0 ]] ||
     fail "a repo hook is missing"
 [[ "$(jq '[.hooks[] | length == (unique | length)] | all' "$SETTINGS")" == true ]] || fail "hooks are duplicated"
@@ -196,6 +199,37 @@ notified_by() {
     done
     [[ "$(cat "$NLOG")" == "$1" ]] || fail "notify.sh used '$(cat "$NLOG")', expected '$1'"
 }
+
+# stop.sh: notifies unless the turn was woken by a background task; tool results and a missing transcript do not change that
+for tool in jq grep tail cat dirname bash; do
+    ln -sf "$(command -v "$tool")" "$NBIN/$tool"
+done
+TRANSCRIPT="$TMP_HOME/transcript.jsonl"
+user_line() { jq -cn --argjson c "$1" '{type: "user", message: {role: "user", content: $c}}'; }
+stop_notifies() {
+    : >"$NLOG"
+    jq -cn --arg t "$TRANSCRIPT" '{hook_event_name: "Stop", transcript_path: $t}' |
+        env -u CLAUDE_NOTIFY PATH="$NBIN" "$BASH" "$CUR_DIR/hooks/stop.sh" || fail "stop.sh failed"
+    [[ "$(cat "$NLOG")" == "$1" ]] || fail "stop.sh: $2"
+}
+{
+    user_line '"<task-notification>\n<status>completed</status>"'
+    user_line '"fix the bug"'
+    user_line '[{"type": "tool_result", "content": "ok"}]'
+} >"$TRANSCRIPT"
+stop_notifies osascript "did not notify after a user prompt"
+{
+    user_line '"<task-notification>\n<status>completed</status>"'
+    user_line '[{"type": "tool_result", "content": "ok"}]'
+    echo '{"type": "assistant", "message": {"content": "done"}}'
+} >>"$TRANSCRIPT"
+stop_notifies "" "notified after a task-notification turn"
+user_line '[{"type": "text", "text": "look at this"}, {"type": "image"}]' >>"$TRANSCRIPT"
+stop_notifies osascript "did not notify after a prompt with an image"
+rm "$TRANSCRIPT"
+stop_notifies osascript "did not notify without a transcript"
+jq -r '.hooks.Stop[].hooks[].command' "$REPO" | grep -q 'agents/claude/hooks/stop.sh' || fail "settings.json Stop hook does not call stop.sh"
+
 notified_by osascript
 rm "$NBIN/osascript"
 notified_by powershell.exe

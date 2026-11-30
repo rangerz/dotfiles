@@ -33,7 +33,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ~/.dotfiles/agents/claude/hooks/notify.sh Done Glass || true"
+            "command": "bash ~/.dotfiles/agents/claude/hooks/stop.sh || true"
           }
         ]
       }

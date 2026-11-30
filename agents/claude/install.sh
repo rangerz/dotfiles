@@ -36,8 +36,10 @@ else
     # Same dir keeps mv atomic; mktemp creates 0600, so restore 0644
     tmp="$(mktemp "$SETTINGS.XXXXXX")"
     # `*` replaces arrays, so union permissions.deny and each hooks event instead: a local deny rule or hook must never be dropped
+    # Except commands running this repo's agents/claude/hooks/ scripts: the repo owns them, so a renamed one must not linger
     if jq -s 'def union: reduce .[] as $x ([]; if any(.[]; . == $x) then . else . + [$x] end);
-        .[0] as $local | .[1] as $repo | ($local * $repo)
+        (.[0] | if .hooks then .hooks |= (map_values(map(.hooks |= map(select(.command? // "" | contains("/.dotfiles/agents/claude/hooks/") | not)) | select(.hooks != []))) | with_entries(select(.value != []))) else . end) as $local
+        | .[1] as $repo | ($local * $repo)
         | if ($local.permissions.deny // $repo.permissions.deny) == null then . else
             .permissions.deny = (($local.permissions.deny // []) + ($repo.permissions.deny // []) | union)
           end
