@@ -11,7 +11,7 @@
 - Fix root causes; never skip tests or silence errors to make checks pass.
 - Verify changes with the smallest relevant test, lint, or build command, and say if it failed or was not run.
 - Do not commit or push unless explicitly requested. Use Conventional Commits.
-- Branching: in my personal repos, work and commit directly on `main`; do not create a branch. Use a feature branch only in work repos that use pull requests. Work repos are the ones whose remote is under the `DCIUS-IT` GitHub org; all others are personal.
+- Branching: in my personal repos, work and commit directly on `main`; do not create a branch. Work repos are the ones whose remote is under the `DCIUS-IT` GitHub org; all others are personal. In a work repo, follow its habit: check for other branches and PRs (`git branch -r`, `gh pr list --state all`). If it already uses feature branches and PRs, do the same; if not, commit on the current branch, and do not create the first branch or PR unless I ask.
 - Reply in Traditional Chinese; keep technical terms and code identifiers in English.
 - Do not use em dashes (—) in any language.
 - Write code comments in English only.
