@@ -35,7 +35,7 @@ Linux 支援 WSL 與其他發行版（Homebrew 的前置套件可透過 apt、dn
 dotfiles/
 ├── brew/         # Homebrew 套件與腳本
 ├── agents/       # AI coding agent 設定
-│   ├── claude/   # Claude Code 設定、ccstatusline、通知 hook、plugins
+│   ├── claude/   # Claude Code 設定、ccstatusline、plugins
 │   ├── agy/      # Antigravity CLI (agy)：設定、status line、全域指令、next steps hook、從 Claude 匯入的 plugins、MCPs
 │   ├── codex/    # Codex：status line、feature flags、全域指令、next steps hook、plugins、MCPs
 │   ├── global.md # Claude Code、Codex 與 agy 共用的全域指令
@@ -91,15 +91,11 @@ git skip git/configs/work.ini
 - repo 檔案中的 key 會覆蓋 `~/.claude/settings.json` 中相同的 key。
 - 只存在本機的 key（例如 `permissions.allow`）會保留。
 - `permissions.deny` 會合併而不是取代：你在本機加的禁止規則會保留，再補上 repo 裡的規則。
-- `hooks` 的每個 event（例如 `Stop`）也用同樣方式合併：本機的 hook 會保留，再補上 repo 裡的 hook。執行 `agents/claude/hooks/` 裡腳本的指令屬於 repo：安裝時會先從 `~/.claude/settings.json` 移除，再補上 repo 的版本，所以 repo hook 改了或改名後不會跑兩次。其他本機 hook 會保留。
 - 從 repo 檔案刪除某個 key，不會連帶刪除本機的設定。
 
 如果用 `/model` 或 `/config` 改了 repo 有追蹤的設定，下次安裝時會被改回來。請改為編輯 `agents/claude/settings.json`。
 
-桌面通知（`agents/claude/hooks/notify.sh`）會在 Claude 完成或要求權限時跳出，預設開啟、沒有聲音。只在處理 background task 完成（`<task-notification>`）的那一輪不會通知，包括最後收尾的那一輪。要在某台機器上調整，在 `~/.claude/settings.json`（不是 repo 裡的檔案）的 `env` 加上下列設定，再開新的 session：
-
-- `"CLAUDE_NOTIFY": "0"` 關閉通知。
-- `"CLAUDE_NOTIFY_SOUND": "1"` 開啟聲音（macOS 和 WSL）。
+桌面通知使用 Claude Code 內建的功能（`preferredNotifChannel`，預設 `auto`），支援 iTerm2、Ghostty 和 Kitty。iTerm2 需要在 Settings > Profiles > Terminal 打開 Notifications，並在 macOS 系統設定 > 通知 允許 iTerm2。
 
 ## Antigravity CLI（agy）設定
 

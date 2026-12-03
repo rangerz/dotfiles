@@ -35,7 +35,7 @@ Linux support covers WSL and other distros (apt, dnf, yum, pacman, apk for Homeb
 dotfiles/
 ├── brew/         # Homebrew packages and scripts
 ├── agents/       # AI coding agent configs
-│   ├── claude/   # Claude Code settings, ccstatusline, notification hook, plugins
+│   ├── claude/   # Claude Code settings, ccstatusline, plugins
 │   ├── agy/      # Antigravity CLI (agy): settings, status line, instructions, next steps hook, plugins from Claude, MCPs
 │   ├── codex/    # Codex: status line, feature flags, instructions, next steps hook, plugins, MCPs
 │   ├── global.md # Global instructions shared by Claude Code, Codex and agy
@@ -91,15 +91,11 @@ The Claude and Codex installers use `$CLAUDE_CONFIG_DIR` and `$CODEX_HOME` inste
 - Keys in the repo file overwrite the same keys in `~/.claude/settings.json`.
 - Keys that exist only locally (for example `permissions.allow`) are kept.
 - `permissions.deny` is merged, not replaced: deny rules you added locally are kept, and the repo's rules are added.
-- Each `hooks` event (for example `Stop`) is merged the same way: your local hooks are kept, and the repo's hooks are added. Commands that run a script in `agents/claude/hooks/` belong to the repo: install removes them from `~/.claude/settings.json` first, then adds the repo's, so a changed or renamed repo hook does not run twice. Other local hooks are kept.
 - Removing a key from the repo file does not remove it locally.
 
 If you change a tracked setting with `/model` or `/config`, the next install changes it back. Edit `agents/claude/settings.json` instead.
 
-Desktop notifications (`agents/claude/hooks/notify.sh`) show when Claude finishes or asks for permission. A turn that only handles a finished background task (`<task-notification>`) does not notify, including the last one that wraps up the work. They are on, with no sound, by default. To change that on one machine, add these to `env` in `~/.claude/settings.json` (not the repo file), then start a new session:
-
-- `"CLAUDE_NOTIFY": "0"` turns notifications off.
-- `"CLAUDE_NOTIFY_SOUND": "1"` turns sound on (macOS and WSL).
+Desktop notifications use Claude Code's built-in support (`preferredNotifChannel`, default `auto`), which works in iTerm2, Ghostty, and Kitty. In iTerm2, turn on Notifications in Settings > Profiles > Terminal, and allow iTerm2 in macOS System Settings > Notifications.
 
 ## Antigravity CLI (agy) Settings
 

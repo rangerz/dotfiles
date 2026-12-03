@@ -16,29 +16,6 @@
       "Read(//**/*.key)"
     ]
   },
-  "hooks": {
-    "Notification": [
-      {
-        "matcher": "permission_prompt",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/.dotfiles/agents/claude/hooks/notify.sh 'Claude needs input' Ping || true"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/.dotfiles/agents/claude/hooks/stop.sh || true"
-          }
-        ]
-      }
-    ]
-  },
   "model": "opus",
   "statusLine": {
     "type": "command",

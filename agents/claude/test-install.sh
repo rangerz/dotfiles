@@ -64,7 +64,7 @@ cat >"$SETTINGS" <<'EOF'
 {
   "model": "local-model",
   "permissions": { "defaultMode": "local-mode", "allow": ["Bash(ls)"], "deny": ["Read(./local-secret)"] },
-  "hooks": { "Stop": [{ "hooks": [{ "type": "command", "command": "local-stop" }] }, { "hooks": [{ "type": "command", "command": "bash ~/.dotfiles/agents/claude/hooks/notify.sh Done Glass || true" }, { "type": "command", "command": "local-mixed" }] }] },
+  "hooks": { "Stop": [{ "hooks": [{ "type": "command", "command": "local-stop" }] }] },
   "localOnly": true
 }
 EOF
@@ -73,15 +73,9 @@ run_install
 cp "$SETTINGS" "$TMP_HOME/first"
 run_install
 
-# Merging the repo file again changes nothing only if every repo value is already applied (deny and hooks aside, which are unions, checked below)
-[[ "$(jq -s 'map(del(.permissions.deny, .hooks)) | .[0] * .[1] == .[0]' "$SETTINGS" "$REPO")" == true ]] || fail "repo values not applied"
+# Merging the repo file again changes nothing only if every repo value is already applied (deny aside, which is a union, checked below)
+[[ "$(jq -s 'map(del(.permissions.deny)) | .[0] * .[1] == .[0]' "$SETTINGS" "$REPO")" == true ]] || fail "repo values not applied"
 jq -e '.hooks.Stop | map(.hooks[].command) | index("local-stop")' "$SETTINGS" >/dev/null || fail "dropped a local Stop hook"
-jq -e '.hooks.Stop | map(.hooks[].command) | index("bash ~/.dotfiles/agents/claude/hooks/notify.sh Done Glass || true") | not' "$SETTINGS" >/dev/null ||
-    fail "kept a stale hook from this repo"
-jq -e '.hooks.Stop | map(.hooks[].command) | index("local-mixed")' "$SETTINGS" >/dev/null || fail "dropped a local hook sharing a group with a repo hook"
-[[ "$(jq -s '.[0].hooks as $live | [(.[1].hooks // {}) | to_entries[] | .key as $e | .value[] | select(. as $h | ($live[$e] // []) | any(. == $h) | not)] | length' "$SETTINGS" "$REPO")" == 0 ]] ||
-    fail "a repo hook is missing"
-[[ "$(jq '[.hooks[] | length == (unique | length)] | all' "$SETTINGS")" == true ]] || fail "hooks are duplicated"
 [[ "$(key .permissions.allow)" == '["Bash(ls)"]' ]] || fail "lost local permissions.allow (shallow merge?)"
 jq -e '.permissions.deny | index("Read(./local-secret)")' "$SETTINGS" >/dev/null || fail "dropped a local-only deny rule"
 [[ "$(jq -s '.[1].permissions.deny - .[0].permissions.deny' "$SETTINGS" "$REPO")" == '[]' ]] || fail "a repo deny rule is missing"
@@ -166,78 +160,5 @@ ln -sfn "$TMP_HOME/shared-settings.json" "$ALT_DIR/settings.json"
 alt "$CUR_DIR/install.sh" || fail "install failed on a settings.json symlink"
 [[ "$(readlink "$ALT_DIR/settings.json")" == "$TMP_HOME/shared-settings.json" ]] || fail "install replaced the settings.json symlink"
 [[ "$(cat "$TMP_HOME/shared-settings.json")" == '{"shared":true}' ]] || fail "install wrote through the settings.json symlink"
-
-# notify.sh: uses the first tool found (osascript, powershell.exe, notify-send) and is a no-op with none
-NOTIFY="$CUR_DIR/hooks/notify.sh"
-NBIN="$TMP_HOME/notify-bin"
-NLOG="$TMP_HOME/notify.log"
-mkdir -p "$NBIN"
-for tool in osascript powershell.exe notify-send; do
-    # Args first: the log line is what callers wait for
-    printf '#!/bin/sh\necho "$*" >"%s.args"\necho %s >>"%s"\n' "$NLOG" "$tool" "$NLOG" >"$NBIN/$tool"
-    chmod +x "$NBIN/$tool"
-done
-# PATH holds only the stubs, so the real osascript on macOS is hidden; the toggles start unset whatever the caller has
-run_notify() { env -u CLAUDE_NOTIFY -u CLAUDE_NOTIFY_SOUND PATH="$NBIN" "$@" "$BASH" "$NOTIFY" 'Claude needs input' Ping </dev/null || fail "notify.sh failed"; }
-# Defaults: on, no sound
-rm -f "$NLOG.args"
-run_notify
-grep -qxF -- '-e display notification "Claude needs input" with title "Claude Code"' "$NLOG.args" ||
-    fail "notify.sh default is not on without sound"
-run_notify CLAUDE_NOTIFY_SOUND=1
-grep -qF 'sound name "Ping"' "$NLOG.args" || fail "CLAUDE_NOTIFY_SOUND=1 did not turn sound on"
-rm "$NLOG.args"
-run_notify CLAUDE_NOTIFY=0
-[[ ! -e "$NLOG.args" ]] || fail "CLAUDE_NOTIFY=0 did not turn notifications off"
-notified_by() {
-    : >"$NLOG"
-    run_notify
-    # powershell.exe runs detached, so give it a moment
-    for _ in 1 2 3 4 5 6 7 8 9 10; do
-        [[ -s "$NLOG" ]] && break
-        sleep 0.1
-    done
-    [[ "$(cat "$NLOG")" == "$1" ]] || fail "notify.sh used '$(cat "$NLOG")', expected '$1'"
-}
-
-# stop.sh: notifies unless the turn was woken by a background task; tool results and a missing transcript do not change that
-for tool in jq grep tail cat dirname bash; do
-    ln -sf "$(command -v "$tool")" "$NBIN/$tool"
-done
-TRANSCRIPT="$TMP_HOME/transcript.jsonl"
-user_line() { jq -cn --argjson c "$1" '{type: "user", message: {role: "user", content: $c}}'; }
-stop_notifies() {
-    : >"$NLOG"
-    jq -cn --arg t "$TRANSCRIPT" '{hook_event_name: "Stop", transcript_path: $t}' |
-        env -u CLAUDE_NOTIFY PATH="$NBIN" "$BASH" "$CUR_DIR/hooks/stop.sh" || fail "stop.sh failed"
-    [[ "$(cat "$NLOG")" == "$1" ]] || fail "stop.sh: $2"
-}
-{
-    user_line '"<task-notification>\n<status>completed</status>"'
-    user_line '"fix the bug"'
-    user_line '[{"type": "tool_result", "content": "ok"}]'
-} >"$TRANSCRIPT"
-stop_notifies osascript "did not notify after a user prompt"
-{
-    user_line '"<task-notification>\n<status>completed</status>"'
-    user_line '[{"type": "tool_result", "content": "ok"}]'
-    echo '{"type": "assistant", "message": {"content": "done"}}'
-} >>"$TRANSCRIPT"
-stop_notifies "" "notified after a task-notification turn"
-user_line '[{"type": "text", "text": "look at this"}, {"type": "image"}]' >>"$TRANSCRIPT"
-stop_notifies osascript "did not notify after a prompt with an image"
-rm "$TRANSCRIPT"
-stop_notifies osascript "did not notify without a transcript"
-jq -r '.hooks.Stop[].hooks[].command' "$REPO" | grep -q 'agents/claude/hooks/stop.sh' || fail "settings.json Stop hook does not call stop.sh"
-
-notified_by osascript
-rm "$NBIN/osascript"
-notified_by powershell.exe
-grep -qF "SetAttribute('silent', 'true')" "$NLOG.args" || fail "WSL toast is not silent by default"
-rm "$NBIN/powershell.exe"
-notified_by notify-send
-rm "$NBIN/notify-send"
-notified_by ""
-jq -r '.hooks[][].hooks[].command' "$REPO" | grep -q 'agents/claude/hooks/notify.sh' || fail "settings.json hooks do not call notify.sh"
 
 echo "[claude test] OK"

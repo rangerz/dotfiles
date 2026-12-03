@@ -35,16 +35,9 @@ else
     [[ -f "$SETTINGS" ]] || echo '{}' >"$SETTINGS"
     # Same dir keeps mv atomic; mktemp creates 0600, so restore 0644
     tmp="$(mktemp "$SETTINGS.XXXXXX")"
-    # `*` replaces arrays, so union permissions.deny and each hooks event instead: a local deny rule or hook must never be dropped
-    # Except commands running this repo's agents/claude/hooks/ scripts: the repo owns them, so a renamed one must not linger
-    if jq -s 'def union: reduce .[] as $x ([]; if any(.[]; . == $x) then . else . + [$x] end);
-        (.[0] | if .hooks then .hooks |= (map_values(map(.hooks |= map(select(.command? // "" | contains("/.dotfiles/agents/claude/hooks/") | not)) | select(.hooks != []))) | with_entries(select(.value != []))) else . end) as $local
-        | .[1] as $repo | ($local * $repo)
-        | if ($local.permissions.deny // $repo.permissions.deny) == null then . else
-            .permissions.deny = (($local.permissions.deny // []) + ($repo.permissions.deny // []) | union)
-          end
-        | reduce ($repo.hooks // {} | keys[]) as $event (.;
-            .hooks[$event] = (($local.hooks[$event] // []) + $repo.hooks[$event] | union))' "$SETTINGS" "$CUR_DIR/settings.json" >"$tmp"; then
+    # `*` replaces arrays, so union permissions.deny instead: a local deny rule must never be dropped
+    if jq -s '.[0] as $local | .[1] as $repo | ($local * $repo)
+        | .permissions.deny = (($local.permissions.deny // []) as $l | $l + (($repo.permissions.deny // []) - $l))' "$SETTINGS" "$CUR_DIR/settings.json" >"$tmp"; then
         chmod 644 "$tmp"
         mv "$tmp" "$SETTINGS"
         echo "[claude] Merged settings into $SETTINGS"
