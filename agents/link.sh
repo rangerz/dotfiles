@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Sourced by agents/*/install.sh; the caller sets AGENT (e.g. "claude") for log messages
+# Sourced by agents/*/install.sh and mise/install.sh; the caller sets AGENT (e.g. "claude") for log messages
 
 # Back up an existing real file, or a link to somewhere else, before linking
 # .bak always holds the file moved away last (uninstall restores it); an older .bak gets a timestamp

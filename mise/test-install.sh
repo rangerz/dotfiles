@@ -62,4 +62,10 @@ linked || fail "install did not replace the other link with ours"
 run uninstall.sh
 [[ "$(readlink "$TARGET")" == "$TMP_HOME/other.toml" ]] || fail "uninstall did not restore the other link"
 
+# A second backup keeps the first one under a timestamped name instead of overwriting it
+printf '# first\n' >"$TMP_HOME/first.bak"
+mv "$TMP_HOME/first.bak" "$TARGET.bak"
+run install.sh
+grep -qx '# first' "$TARGET".bak.* || fail "install overwrote an earlier backup"
+
 echo "[mise test] OK"
