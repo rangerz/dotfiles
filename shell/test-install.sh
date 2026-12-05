@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Self-check for install.sh/uninstall.sh's ~/.zshrc source line, run against a throwaway HOME (no real files touched)
+# Self-check for install.sh/uninstall.sh's ~/.zshrc and ~/.zshenv source lines, run against a throwaway HOME (no real files touched)
 set -euo pipefail
 
 CUR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 TMP_HOME="$(mktemp -d)"
 trap 'rm -rf "$TMP_HOME"' EXIT
+# shell.sh sources ~/.dotfiles/shell/zshenv.sh; point that at this checkout
+ln -s "$CUR_DIR/.." "$TMP_HOME/.dotfiles"
 
 ZSHRC="$TMP_HOME/.zshrc"
 LINE="source $CUR_DIR/shell.sh"
@@ -42,6 +44,24 @@ printf '# %s\n' "$LINE" >"$ZSHRC"
 run install.sh
 [[ "$(count)" == 1 ]] || fail "install skipped the line because of a commented-out copy"
 
+# ~/.zshenv gets the zshenv.sh line once; uninstall drops only that line
+ZSHENV="$TMP_HOME/.zshenv"
+ENV_LINE="source $CUR_DIR/zshenv.sh"
+printf 'export KEEP=me\n' >"$ZSHENV"
+run install.sh
+run install.sh
+[[ "$(grep -cxF "$ENV_LINE" "$ZSHENV")" == 1 ]] || fail "expected the zshenv line once in ~/.zshenv"
+run uninstall.sh
+[[ "$(cat "$ZSHENV")" == 'export KEEP=me' ]] || fail "uninstall did not leave just the user lines in ~/.zshenv"
+
+# A non-interactive zsh (how ssh runs mosh-server) gets a UTF-8 locale from zshenv.sh and prints nothing
+out="$(env -i HOME="$TMP_HOME" PATH="/usr/bin:/bin" zsh -fc "source '$CUR_DIR/zshenv.sh'; echo \$LANG" 2>&1)"
+[[ "$out" == *UTF-8 ]] || fail "zshenv.sh did not set a UTF-8 LANG or printed something: $out"
+
+# shell.sh alone (a machine that pulled without rerunning install.sh) still gets a UTF-8 locale
+out="$(env -i HOME="$TMP_HOME" PATH="/usr/bin:/bin" zsh -fic "source '$CUR_DIR/shell.sh'; echo \$LANG" 2>/dev/null)"
+[[ "$out" == *UTF-8 ]] || fail "shell.sh without ~/.zshenv did not set a UTF-8 LANG: $out"
+
 # Sourcing shell.sh in a bare interactive zsh prints nothing to stderr, perl included (catches a missing locale)
 err="$(env -u HOMEBREW_PREFIX HOME="$TMP_HOME" zsh -fic "source '$CUR_DIR/shell.sh'; command -v perl >/dev/null && perl -e1" 2>&1 >/dev/null)" ||
     fail "sourcing shell.sh failed: $err"
@@ -52,5 +72,15 @@ if command ls --color=auto -d . >/dev/null 2>&1; then
     ls_alias="$(env -u HOMEBREW_PREFIX HOME="$TMP_HOME" PATH="/usr/bin:/bin" zsh -fic "source '$CUR_DIR/shell.sh'; alias ls" 2>/dev/null)"
     [[ "$ls_alias" != *-G* ]] || fail "GNU ls alias uses -G: $ls_alias"
 fi
+
+# t: iTerm2 control mode only when local; a fake tmux prints the args it gets
+mkdir -p "$TMP_HOME/bin"
+printf '#!/bin/sh\necho "$*"\n' >"$TMP_HOME/bin/tmux"
+chmod +x "$TMP_HOME/bin/tmux"
+t_args() { env -u SSH_CONNECTION -u TERM_PROGRAM HOME="$TMP_HOME" PATH="$TMP_HOME/bin:$PATH" "$@" \
+    zsh -fic "source '$CUR_DIR/shell.sh'; t ${T_NAME:-}" 2>/dev/null; }
+[[ "$(t_args TERM_PROGRAM=iTerm.app)" == "-CC new -A -s dev" ]] || fail "t in local iTerm2 did not use -CC"
+[[ "$(t_args TERM_PROGRAM=iTerm.app SSH_CONNECTION='1 2 3 4')" == "new -A -s dev" ]] || fail "t over ssh used -CC"
+[[ "$(T_NAME=work t_args)" == "new -A -s work" ]] || fail "t did not take the session name"
 
 echo "[shell test] OK"
