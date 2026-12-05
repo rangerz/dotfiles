@@ -110,7 +110,6 @@ persist_brew_shellenv() {
         ;;
     esac
 
-    echo "Persisting Homebrew environment..."
     for rc in "${targets[@]}"; do
         add_line_if_missing "$rc" "$line"
     done
