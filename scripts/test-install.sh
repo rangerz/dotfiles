@@ -112,6 +112,15 @@ if run "$REPO/uninstall.sh" <<<y; then
 fi
 [[ -d "$DOTFILES" ]] || fail "uninstall removed a stash"
 
+# Uninstall refuses while a file is skip-worktree: git status hides its local edits
+make_dotfiles
+echo "[user]" >>"$DOTFILES/git/install.sh"
+git -C "$DOTFILES" update-index --skip-worktree git/install.sh
+if run "$REPO/uninstall.sh" <<<y; then
+    fail "uninstall should refuse with a skip-worktree file"
+fi
+[[ -d "$DOTFILES" ]] || fail "uninstall removed a skip-worktree file"
+
 # The SessionStart hook does nothing outside Claude Code cloud sessions
 project="$TMP_HOME/project"
 git init -q "$project"
