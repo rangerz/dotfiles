@@ -14,6 +14,9 @@ connection, and tmux so both devices share the same session.
 ## Mac setup (manual)
 
 1. Tailscale: sign in, check the Mac is online, note its MagicDNS name or `100.x` IP.
+   Then turn off key expiry for the Mac, or it drops off the tailnet when its key expires
+   (180 days by default). Only the web admin console has this setting, not the app:
+   <https://login.tailscale.com/admin/machines> > the Mac's `...` menu > "Disable key expiry".
 2. System Settings > General > Sharing > Remote Login: on, only your own user.
 3. Keep it awake on power: System Settings > Battery > Options > "Prevent automatic sleeping on
    power adapter when the display is off".
