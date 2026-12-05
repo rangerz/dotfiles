@@ -89,7 +89,10 @@ persist_brew_shellenv() {
 
     case "$os" in
     Darwin)
+        # .zshenv for non-interactive ssh commands (mosh-server); .zprofile because /etc/zprofile's
+        # path_helper moves /usr/bin ahead of Homebrew again in login shells
         targets=(
+            "$zhome/.zshenv"
             "$zhome/.zprofile"
             "$HOME/.bash_profile"
         )
@@ -165,4 +168,7 @@ main() {
     echo "Done. Open a new shell or run: eval \"\$($(brew --prefix)/bin/brew shellenv)\""
 }
 
-main "$@"
+# Sourced by test-install.sh for its functions only
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main "$@"
+fi
