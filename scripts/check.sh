@@ -5,7 +5,7 @@ set -euo pipefail
 CUR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 cd "$CUR_DIR/.."
 
-for tool in shfmt shellcheck jq zsh; do
+for tool in shfmt shellcheck jq yq zsh; do
     if ! command -v "$tool" >/dev/null 2>&1; then
         echo "[check] $tool is not installed." >&2
         exit 1
