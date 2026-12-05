@@ -1,9 +1,9 @@
-#!/usr/bin/env zsh
-# shellcheck disable=SC1071 # zsh script, not supported by shellcheck
+#!/usr/bin/env bash
 set -euo pipefail
 
 ZSHRC="$HOME/.zshrc"
 PLUGINS_SH="$HOME/.dotfiles/oh-my-zsh/plugins.sh"
+# shellcheck disable=SC2016 # matches the literal $ZSH in ~/.zshrc
 PATTERN='source[[:space:]].*\$ZSH/oh-my-zsh\.sh'
 
 install_oh_my_zsh() {
@@ -26,6 +26,13 @@ set_zshrc_plugins() {
         -e '/^plugins=(.*)$/d' \
         -e '/^plugins=(/,/^[[:space:]]*)[[:space:]]*$/d' \
         "$ZSHRC" >"$ZSHRC.tmp"
+
+    # A plugins block that never closes on its own line makes the range above run to the end of the file
+    if grep -Eq "$PATTERN" "$ZSHRC" && ! grep -Eq "$PATTERN" "$ZSHRC.tmp"; then
+        rm -f "$ZSHRC.tmp"
+        echo "Could not find the end of the plugins=( block in $ZSHRC; put its closing ) on its own line" >&2
+        exit 1
+    fi
 
     # Add plugins before "source $ZSH/oh-my-zsh.sh"
     if grep -Eq "$PATTERN" "$ZSHRC.tmp"; then
