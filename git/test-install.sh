@@ -46,4 +46,9 @@ run_uninstall
 run_uninstall
 [[ "$(includes)" == "$GIT_CONFIG.local" ]] || fail "uninstall rerun: expected [$GIT_CONFIG.local] left, got [$(includes)]"
 
+# fetch.pruneTags deletes every local-only tag on fetch, so no shared config may turn it on
+for ini in "$CUR_DIR"/configs/*.ini; do
+    [[ "$(git config -f "$ini" --get fetch.pruneTags || true)" != true ]] || fail "$ini sets fetch.pruneTags"
+done
+
 echo "[git test] OK"
