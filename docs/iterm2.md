@@ -12,6 +12,9 @@
       - Select "Quit when all windows are closed"
     - Window
       - Unselect "Native full screen windows"
+    - tmux (for `t`, see [remote-access.md](remote-access.md))
+      - When attaching, restore windows as: "Tabs in the attaching window"
+      - Select "Automatically bury the tmux client session after connecting"
   - Appearance
     - Dimming
       - Unselect all dimming
