@@ -22,9 +22,12 @@ if [ ! -f "$SSH_CONFIG" ]; then
     echo "Created $SSH_CONFIG"
 fi
 
-# Check if the configuration already exists
+# Prepend, not append: a line after a user's `Host foo` belongs to that block, so it would apply to foo only
 if ! grep -qxF "$INCLUDE_CONFIG" "$SSH_CONFIG"; then
-    echo "$INCLUDE_CONFIG" >>"$SSH_CONFIG"
+    { echo "$INCLUDE_CONFIG" && cat "$SSH_CONFIG"; } >"$SSH_CONFIG.tmp"
+    # cat (not mv) keeps the original file's mode and any symlink
+    cat "$SSH_CONFIG.tmp" >"$SSH_CONFIG"
+    rm -f "$SSH_CONFIG.tmp"
     echo "SSH config successfully updated into $SSH_CONFIG"
 else
     echo "SSH config already exists in $SSH_CONFIG. No changes made."

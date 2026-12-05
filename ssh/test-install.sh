@@ -57,4 +57,12 @@ printf '# %s\n' "$LINE" >"$CONFIG"
 run install.sh
 [[ "$(count)" == 1 ]] || fail "install skipped the line because of a commented-out copy"
 
+# With a user Host block already there, our Host * settings still reach every other host
+printf 'Host keep\n    HostName 10.0.0.1\n' >"$CONFIG"
+run install.sh
+[[ "$(head -1 "$CONFIG")" == "$LINE" ]] || fail "install did not put the Include line first"
+grep -qx 'Host keep' "$CONFIG" || fail "install lost user config"
+grep -qx 'controlmaster auto' <<<"$(ssh -G -F "$CONFIG" other </dev/null 2>/dev/null)" ||
+    fail "Include does not apply to hosts outside the user's last Host block"
+
 echo "[ssh test] OK"
