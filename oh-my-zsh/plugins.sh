@@ -11,6 +11,7 @@ plugins=(
     history-substring-search # Search history with arrows
     fzf                      # Fuzzy finder (files, dirs, history, git, etc.)
     zoxide                   # Smarter cd command
+    tmux                     # tmux aliases (tl, ta, tad, tkss, tksv) + completions
 
     # --- Dev / Project level ---
     git     # Git aliases + completions

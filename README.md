@@ -48,6 +48,7 @@ dotfiles/
 ├── scripts/      # Repo checks (check.sh, also run by CI)
 ├── shell/        # General shell config setup
 ├── ssh/          # SSH config and key management
+├── tmux/         # tmux config (shared Mac/phone sessions)
 ├── topgrade/     # topgrade config (system-wide updates)
 ├── vim/          # Vim config
 ├── windows/      # Windows setup scripts (winget, WSL)

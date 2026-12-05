@@ -47,6 +47,7 @@ main() {
     "$DOTFILES/git/uninstall.sh"
     "$DOTFILES/ssh/uninstall.sh"
     "$DOTFILES/vim/uninstall.sh"
+    "$DOTFILES/tmux/uninstall.sh"
     "$DOTFILES/mise/uninstall.sh"
     "$DOTFILES/topgrade/uninstall.sh"
     "$DOTFILES/agents/claude/uninstall.sh"

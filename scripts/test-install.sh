@@ -8,7 +8,7 @@ REPO="$CUR_DIR/.."
 TMP_HOME="$(mktemp -d)"
 trap 'rm -rf "$TMP_HOME"' EXIT
 
-MODULES=(wsl zsh oh-my-zsh brew shell git ssh vim mise topgrade claude codex agy)
+MODULES=(wsl zsh oh-my-zsh brew shell git ssh vim tmux mise topgrade claude codex agy)
 LOG="$TMP_HOME/log"
 DOTFILES="$TMP_HOME/.dotfiles"
 
@@ -82,7 +82,7 @@ for args in "--only" "--only ," "--only foo" "--only git claude" "--bogus"; do
 done
 
 # Uninstall: answer y, every module in order (oh-my-zsh failing does not stop it), then remove the repo
-expected="$(printf 'uninstall %s ' shell git ssh vim mise topgrade claude codex agy oh-my-zsh zsh wsl brew | sed 's/ $//')"
+expected="$(printf 'uninstall %s ' shell git ssh vim tmux mise topgrade claude codex agy oh-my-zsh zsh wsl brew | sed 's/ $//')"
 run "$REPO/uninstall.sh" <<<y || fail "uninstall failed"
 expect_log "uninstall" "$expected"
 [[ ! -e "$DOTFILES" ]] || fail "uninstall did not remove $DOTFILES"

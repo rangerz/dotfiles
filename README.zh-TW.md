@@ -48,6 +48,7 @@ dotfiles/
 ├── scripts/      # repo 檢查（check.sh，CI 也會執行）
 ├── shell/        # 通用 shell 設定
 ├── ssh/          # SSH 設定與金鑰管理
+├── tmux/         # tmux 設定（Mac 和手機共用 session）
 ├── topgrade/     # topgrade 設定（全系統更新）
 ├── vim/          # Vim 設定
 ├── windows/      # Windows 安裝腳本（winget、WSL）
