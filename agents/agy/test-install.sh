@@ -165,14 +165,14 @@ printf 'more\n' >>"$SL_GIT/a.txt"
     fail "status line git line is wrong: $(plain "{\"cwd\": \"$SL_GIT\"}" | tail -n 1)"
 # Git output is cached for 5s: a new change shows only once the cache is older than that
 printf 'more\n' >>"$SL_GIT/a.txt"
-plain "{\"cwd\": \"$SL_GIT\"}" | tail -n 1 | grep -qF ' +1 -0 ' || fail "status line did not reuse the fresh git cache"
+grep -qF ' +1 -0 ' <<<"$(plain "{\"cwd\": \"$SL_GIT\"}" | tail -n 1)" || fail "status line did not reuse the fresh git cache"
 for f in "$TMP_HOME/tmp"/agy-statusline-*/*; do
     sed 's/^[0-9]*/0/' "$f" >"$f.old" && mv "$f.old" "$f" # age every cache entry past 5s
 done
-plain "{\"cwd\": \"$SL_GIT\"}" | tail -n 1 | grep -qF ' +2 -0 ' || fail "status line did not refresh an expired git cache"
+grep -qF ' +2 -0 ' <<<"$(plain "{\"cwd\": \"$SL_GIT\"}" | tail -n 1)" || fail "status line did not refresh an expired git cache"
 # A corrupt cache entry is rebuilt instead of breaking the status line
 for f in "$TMP_HOME/tmp"/agy-statusline-*/*; do echo garbage >"$f"; done
-plain "{\"cwd\": \"$SL_GIT\"}" | tail -n 1 | grep -qF ' +2 -0 ' || fail "status line did not rebuild a corrupt git cache"
+grep -qF ' +2 -0 ' <<<"$(plain "{\"cwd\": \"$SL_GIT\"}" | tail -n 1)" || fail "status line did not rebuild a corrupt git cache"
 # The cache dir is private to the user
 [[ -n "$(find "$TMP_HOME/tmp"/agy-statusline-* -maxdepth 0 -perm 700)" ]] || fail "status line cache dir is not 0700"
 # A cache dir someone else owns (here a link to /, owned by root) must not break the status line.
@@ -183,14 +183,14 @@ if [[ "$(id -u)" != 0 ]]; then
     foreign() { HOME="$TMP_HOME" TMPDIR="$FOREIGN_TMP" bash "$CUR_DIR/statusline.sh" <<<"{\"cwd\": \"$SL_GIT\"}" | tail -n 1; }
     foreign >/dev/null
     printf 'more\n' >>"$SL_GIT/a.txt"
-    foreign | grep -qF ' +3 -0 ' || fail "status line broke on a cache dir it does not own"
+    grep -qF ' +3 -0 ' <<<"$(foreign)" || fail "status line broke on a cache dir it does not own"
 fi
 # Without vcs.branch the branch comes from git
-plain "{\"cwd\": \"$SL_REPO\"}" | grep -qF ' sl-branch ' || fail "status line did not fall back to the git branch"
+grep -qF ' sl-branch ' <<<"$(plain "{\"cwd\": \"$SL_REPO\"}")" || fail "status line did not fall back to the git branch"
 # Missing fields fall back instead of shifting columns; no cwd means no git or directory line
 [[ "$(plain '{}')" == " ● ready $A - $A ctx 0% $A default $A" ]] || fail "status line mishandled an empty payload: $(plain '{}')"
 # default mode (a mode that did not apply) is flagged in red
-statusline '{}' | grep -qF $'\e[48;5;131m default' || fail "default mode is not shown in red"
+grep -qF $'\e[48;5;131m default' <<<"$(statusline '{}')" || fail "default mode is not shown in red"
 
 PATH="$MOCK_BIN:$PATH" AGY_LOG="$AGY_LOG" HOME="$TMP_HOME" "$CUR_DIR/install.sh" >/dev/null
 [[ "$(cat "$GEMINI_MD.bak")" == "my instructions" ]] || fail "rerun overwrote the GEMINI.md backup"

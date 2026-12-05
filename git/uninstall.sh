@@ -10,7 +10,7 @@ if ! command -v git >/dev/null 2>&1; then
 fi
 
 # Whole-line fixed-string match on the global file only: install.sh writes there, and the path's "." is a regex wildcard
-if ! git config --global --get-all include.path | grep -qxF "$GIT_CONFIG"; then
+if ! grep -qxF "$GIT_CONFIG" <<<"$(git config --global --get-all include.path)"; then
     echo "No git config found in ~/.gitconfig. No changes made."
 else
     # --fixed-value: match the path literally; --unset-all also clears duplicates
