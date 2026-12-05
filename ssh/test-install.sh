@@ -13,10 +13,9 @@ fail() {
     echo "[ssh test] FAIL: $1" >&2
     exit 1
 }
-# No TTY on stdin, so ssh-keygen.sh skips key generation; stderr is kept for the signing warning.
-# ZDOTDIR is dropped so the zsh in ssh-keygen.sh does not read the real ~/.zshenv; output is shown on failure.
+# No TTY on stdin, so ssh-keygen.sh skips key generation; stderr is kept for the signing warning; output is shown on failure.
 run() {
-    env -u ZDOTDIR HOME="$TMP_HOME" "$CUR_DIR/$1" </dev/null >"$TMP_HOME/out" 2>"$TMP_HOME/stderr" ||
+    HOME="$TMP_HOME" "$CUR_DIR/$1" </dev/null >"$TMP_HOME/out" 2>"$TMP_HOME/stderr" ||
         {
             cat "$TMP_HOME/out" "$TMP_HOME/stderr" >&2
             fail "$1 exited non-zero"

@@ -1,5 +1,4 @@
-#!/usr/bin/env zsh
-# shellcheck disable=SC1071 # zsh script, not supported by shellcheck
+#!/usr/bin/env bash
 set -euo pipefail
 
 # Keys are generated WITH a passphrase (ssh-keygen prompts for it); never use -N ""
