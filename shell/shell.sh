@@ -1,11 +1,16 @@
 # shellcheck shell=bash
-# Sourced from ~/.zshrc only (shell/install.sh); env every zsh needs goes in zshenv.sh; there is no bash support
+# Sourced from ~/.zshrc only (shell/install.sh); there is no bash support
 # Basics
 export CLICOLOR=1
 export EDITOR=vim
-# Locale lives in zshenv.sh; sourced here too for machines that pulled this repo without rerunning shell/install.sh
-# shellcheck source=shell/zshenv.sh
-source "$HOME/.dotfiles/shell/zshenv.sh"
+# Many Linux installs have no en_US.UTF-8 (perl, apt etc. then warn); C.UTF-8 is built into glibc 2.35+
+if [[ "$OSTYPE" != linux* ]] || locale -a 2>/dev/null | grep -qixE 'en_US\.utf-?8'; then
+    export LC_ALL=en_US.UTF-8
+    export LANG=en_US.UTF-8
+else
+    export LC_ALL=C.UTF-8
+    export LANG=C.UTF-8
+fi
 
 # Set block size for ls/df/du (BSD vs GNU)
 export BLOCKSIZE=1k  # macOS BSD ls

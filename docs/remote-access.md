@@ -7,7 +7,6 @@ and tmux so both devices share the same session.
 
 - `brew/Brewfile`: `tmux`, and on macOS `tailscale-app` and `termius`
 - `brew/install.sh`: on macOS, writes the Homebrew `shellenv` line to `~/.zshenv` as well as `~/.zprofile`
-- `shell/zshenv.sh`: sourced from `~/.zshenv`; sets a UTF-8 locale
 - `tmux/tmux.conf`: sourced from `~/.tmux.conf`; mouse, history, resize to the active client
 - `t` in `shell/shell.sh`: attach to (or create) a tmux session
 
@@ -67,10 +66,9 @@ while `ZSH_TMUX_ITERM2` would add it over SSH too and break the phone.
 
 ## Troubleshooting
 
-A command run as `ssh mac <cmd>` is not found, or warns about the locale:
+A command run as `ssh mac <cmd>` is not found:
 
 - A non-interactive SSH command reads `~/.zshenv` only, not `~/.zshrc`, so Homebrew must be on
-  `PATH` and a UTF-8 locale set there.
-- Check from the Mac: `env -i HOME="$HOME" zsh -c 'command -v tmux; echo $LANG'` should print the
-  `tmux` path and a `UTF-8` locale.
+  `PATH` there.
+- Check from the Mac: `env -i HOME="$HOME" zsh -c 'command -v tmux'` should print the `tmux` path.
 - `~/.zshenv` runs for every zsh: keep it fast and never print anything, or scp and rsync break.

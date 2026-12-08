@@ -15,7 +15,16 @@ add_source_line() {
 }
 
 add_source_line "$HOME/.zshrc" "$CUR_DIR/shell.sh"
-add_source_line "$HOME/.zshenv" "$CUR_DIR/zshenv.sh"
+
+# zshenv.sh was removed: drop its line, or every zsh errors on the missing file
+legacy="source $CUR_DIR/zshenv.sh" env_rc="$HOME/.zshenv"
+if grep -qxsF "$legacy" "$env_rc"; then
+    # Same as uninstall.sh: fixed-string match, and cat keeps the file's mode and any symlink
+    grep -vxF "$legacy" "$env_rc" >"$env_rc.tmp" || true
+    cat "$env_rc.tmp" >"$env_rc"
+    rm -f "$env_rc.tmp"
+    echo "Removed the old zshenv.sh line from $env_rc"
+fi
 
 echo "[Shell] Installation completed."
 echo "[Shell] Please restart your terminal or run 'exec zsh'"

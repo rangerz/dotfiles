@@ -19,6 +19,7 @@ remove_source_line() {
 }
 
 remove_source_line "$HOME/.zshrc" "$CUR_DIR/shell.sh"
+# Line of the removed zshenv.sh, on machines that never reran install.sh
 remove_source_line "$HOME/.zshenv" "$CUR_DIR/zshenv.sh"
 
 echo "[Shell] Uninstallation completed."
