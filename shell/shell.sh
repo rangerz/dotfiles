@@ -212,7 +212,11 @@ fi
 mcd() { mkdir -p "$1" && cd "$1" || return; }
 # Attach to (or create) a tmux session; use iTerm2 control mode locally (docs/remote-access.md)
 t() {
-    local s="${1:-dev}"
+    local s="${1:-dev}" kc="$HOME/Library/Keychains/login.keychain-db"
+    # Over ssh the login keychain starts locked, so claude and agy look logged out
+    if [[ -n "${SSH_CONNECTION:-}" ]] && has security && ! security show-keychain-info "$kc" >/dev/null 2>&1; then
+        security unlock-keychain "$kc"
+    fi
     if [[ "${TERM_PROGRAM:-}" == "iTerm.app" && -z "${SSH_CONNECTION:-}" ]]; then
         tmux -CC new -A -s "$s"
     else

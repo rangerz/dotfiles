@@ -77,10 +77,17 @@ fi
 mkdir -p "$TMP_HOME/bin"
 printf '#!/bin/sh\necho "$*"\n' >"$TMP_HOME/bin/tmux"
 chmod +x "$TMP_HOME/bin/tmux"
+# A fake security: the keychain is locked when LOCKED is set; other commands print their args
+# shellcheck disable=SC2016 # $1 and $LOCKED belong to the fake script
+printf '#!/bin/sh\n[ "$1" = show-keychain-info ] && { [ -z "$LOCKED" ]; exit; }\necho "security $1"\n' >"$TMP_HOME/bin/security"
+chmod +x "$TMP_HOME/bin/security"
 t_args() { env -u SSH_CONNECTION -u TERM_PROGRAM HOME="$TMP_HOME" PATH="$TMP_HOME/bin:$PATH" "$@" \
     zsh -fic "source '$CUR_DIR/shell.sh'; t ${T_NAME:-}" 2>/dev/null; }
 [[ "$(t_args TERM_PROGRAM=iTerm.app)" == "-CC new -A -s dev" ]] || fail "t in local iTerm2 did not use -CC"
 [[ "$(t_args TERM_PROGRAM=iTerm.app SSH_CONNECTION='1 2 3 4')" == "new -A -s dev" ]] || fail "t over ssh used -CC"
+[[ "$(t_args SSH_CONNECTION='1 2 3 4' LOCKED=1)" == $'security unlock-keychain\nnew -A -s dev' ]] ||
+    fail "t over ssh did not unlock a locked keychain"
+[[ "$(t_args LOCKED=1)" == "new -A -s dev" ]] || fail "t unlocked the keychain outside ssh"
 [[ "$(T_NAME=work t_args)" == "new -A -s work" ]] || fail "t did not take the session name"
 
 echo "[shell test] OK"
