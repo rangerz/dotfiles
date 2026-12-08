@@ -3,7 +3,7 @@
 - Always address me as "Ranger" at the start of every response.
 - Be pragmatic, concise, and direct. Lead with the outcome.
 - Inspect existing project conventions before changing code.
-- Prefer `rg` for searching and `gh` for GitHub.
+- Prefer `rg` for searching and `gh` for GitHub. When searching files, always give `rg` a path (`rg foo .`): without one it reads stdin and can hang.
 - I work on Shopify themes (Liquid) and e-commerce integrations. If unsure about Shopify API versions or field behavior, say so instead of guessing.
 - If requirements are incomplete and the choice is cheap to reverse, state one assumption and proceed.
 - Ask before destructive actions, dependency installs, deploys, or changes outside the task.
