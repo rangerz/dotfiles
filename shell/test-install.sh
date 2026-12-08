@@ -54,7 +54,7 @@ run install.sh
 run uninstall.sh
 [[ "$(cat "$ZSHENV")" == 'export KEEP=me' ]] || fail "uninstall did not leave just the user lines in ~/.zshenv"
 
-# A non-interactive zsh (how ssh runs mosh-server) gets a UTF-8 locale from zshenv.sh and prints nothing
+# A non-interactive zsh (how ssh runs a command) gets a UTF-8 locale from zshenv.sh and prints nothing
 out="$(env -i HOME="$TMP_HOME" PATH="/usr/bin:/bin" zsh -fc "source '$CUR_DIR/zshenv.sh'; echo \$LANG" 2>&1)"
 [[ "$out" == *UTF-8 ]] || fail "zshenv.sh did not set a UTF-8 LANG or printed something: $out"
 

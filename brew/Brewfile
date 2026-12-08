@@ -26,7 +26,6 @@ brew "git-delta"
 brew "rclone"
 brew "sevenzip" # 7zz
 brew "tmux"
-brew "mosh" # UDP shell for phone access (docs/remote-access.md)
 
 brew "flyctl"
 

@@ -89,7 +89,7 @@ persist_brew_shellenv() {
 
     case "$os" in
     Darwin)
-        # .zshenv for non-interactive ssh commands (mosh-server); .zprofile because /etc/zprofile's
+        # .zshenv for non-interactive ssh commands; .zprofile because /etc/zprofile's
         # path_helper moves /usr/bin ahead of Homebrew again in login shells
         targets=(
             "$zhome/.zshenv"

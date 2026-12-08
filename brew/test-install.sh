@@ -34,7 +34,7 @@ count() { grep -cxF "$LINE" "$TMP_HOME/$1" 2>/dev/null || true; }
 out="$(HOME="$TMP_HOME" bash -c "source '$CUR_DIR/install.sh'" 2>&1)"
 [[ -z "$out" ]] || fail "sourcing install.sh ran something: $out"
 
-# macOS: .zshenv (non-interactive ssh, e.g. mosh-server) and .zprofile, once even on rerun
+# macOS: .zshenv (non-interactive ssh commands) and .zprofile, once even on rerun
 persist Darwin
 persist Darwin
 for rc in .zshenv .zprofile .bash_profile; do
