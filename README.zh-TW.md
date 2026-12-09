@@ -37,7 +37,7 @@ dotfiles/
 ├── agents/       # AI coding agent 設定
 │   ├── claude/   # Claude Code 設定、ccstatusline、plugins
 │   ├── agy/      # Antigravity CLI (agy)：設定、全域指令、從 Claude 匯入的 plugins、MCPs
-│   ├── codex/    # Codex：status line、feature flags、全域指令、next steps hook、plugins、MCPs
+│   ├── codex/    # Codex：feature flags、全域指令、plugins、MCPs
 │   ├── global.md # Claude Code、Codex 與 agy 共用的全域指令
 │   └── mcps.txt  # Claude Code、Codex 與 agy 共用的 MCP servers
 ├── docs/         # 筆記：macOS、WSL、winget、vscode 等
@@ -83,7 +83,7 @@ git skip git/configs/work.ini
 
 要同時修改全部，編輯 `agents/global.md` 即可。如果這些路徑已經有一般檔案，或是指向其他位置的連結，安裝程式會先把它改名成 `.bak`。原本已經存在的 `.bak` 會改名成 `.bak.<時間戳記>` 保留下來，所以 `.bak` 永遠是最後一次被移開的檔案。解除安裝時會移除連結，並把 `.bak` 搬回原位。
 
-有設定 `$CLAUDE_CONFIG_DIR` 和 `$CODEX_HOME` 時，Claude 和 Codex 的安裝程式會用它們取代 `~/.claude` 和 `~/.codex`，所以可以把同一份設定裝到第二個帳號：`CLAUDE_CONFIG_DIR=~/.claude-work agents/claude/install.sh`。解除安裝時也要帶同一個變數。[clausona](https://github.com/larcane97/clausona) 的 profile 已經和 `~/.claude`、`~/.codex` 共用這些檔案，不需要對它跑安裝程式。如果還是跑了，`settings.json`、`config.toml` 和 `hooks.json` 是 symlink 時會被跳過。
+有設定 `$CLAUDE_CONFIG_DIR` 和 `$CODEX_HOME` 時，Claude 和 Codex 的安裝程式會用它們取代 `~/.claude` 和 `~/.codex`，所以可以把同一份設定裝到第二個帳號：`CLAUDE_CONFIG_DIR=~/.claude-work agents/claude/install.sh`。解除安裝時也要帶同一個變數。[clausona](https://github.com/larcane97/clausona) 的 profile 已經和 `~/.claude`、`~/.codex` 共用這些檔案，不需要對它跑安裝程式。如果還是跑了，`settings.json` 和 `config.toml` 是 symlink 時會被跳過。
 
 ## Claude Code 設定
 

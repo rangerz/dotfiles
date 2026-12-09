@@ -4,23 +4,18 @@ set -euo pipefail
 CUR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 # Honor CODEX_HOME so a second account can get the same setup
 CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
-HOOKS_DIR="$CODEX_DIR/hooks"
-HOOK_SCRIPT="$HOOKS_DIR/next_steps.sh"
-HOOK_CONFIG="$CODEX_DIR/hooks.json"
 # Global instructions shared with Claude and agy
 AGENTS_SRC="$(cd "$CUR_DIR/.." && pwd)/global.md"
 AGENTS_MD="$CODEX_DIR/AGENTS.md"
 CODEX_CONFIG="$CODEX_DIR/config.toml"
-STATUS_LINE_CONFIG="$CUR_DIR/config/status-line.toml"
 FEATURES_CONFIG="$CUR_DIR/config/features.toml"
-HOOK_COMMAND="bash \"$HOOK_SCRIPT\""
 
 if ! command -v yq >/dev/null 2>&1; then
     echo "[codex] yq is required to apply TOML settings; install the brew module first" >&2
     exit 1
 fi
 if ! command -v jq >/dev/null 2>&1; then
-    echo "[codex] jq is required to update hooks.json; install the brew module first" >&2
+    echo "[codex] jq is required to read plugin lists; install the brew module first" >&2
     exit 1
 fi
 
@@ -29,44 +24,22 @@ AGENT=codex
 source "$CUR_DIR/../link.sh"
 
 link "$AGENTS_SRC" "$AGENTS_MD"
-link "$CUR_DIR/hooks/next_steps.sh" "$HOOK_SCRIPT"
 
-trap '[[ -z "${TEMP_CONFIG:-}" ]] || rm -f "$TEMP_CONFIG"; [[ -z "${TEMP_HOOK_CONFIG:-}" ]] || rm -f "$TEMP_HOOK_CONFIG"' EXIT
+trap '[[ -z "${TEMP_CONFIG:-}" ]] || rm -f "$TEMP_CONFIG"' EXIT
 # A symlink here is shared with another config dir (a clausona profile); mv would replace it with a copy
 if [[ -L "$CODEX_CONFIG" ]]; then
     echo "[codex] $CODEX_CONFIG is a symlink (shared config), skipping."
 else
     # yq emits nothing for an empty file, so seed a missing or empty config before merging
-    [[ -s "$CODEX_CONFIG" ]] || cp "$STATUS_LINE_CONFIG" "$CODEX_CONFIG"
+    [[ -s "$CODEX_CONFIG" ]] || cp "$FEATURES_CONFIG" "$CODEX_CONFIG"
     TEMP_CONFIG="$(mktemp "$CODEX_DIR/config.toml.XXXXXX")"
-    # Replace the status line, and merge our feature flags over the user's other [features] keys
+    # Merge our feature flags over the user's other [features] keys
     yq ea -p toml -o toml '
-        select(fileIndex == 0).tui.status_line = select(fileIndex == 1).tui.status_line |
-        select(fileIndex == 0).features = ((select(fileIndex == 0).features // {}) * select(fileIndex == 2).features) |
+        select(fileIndex == 0).features = ((select(fileIndex == 0).features // {}) * select(fileIndex == 1).features) |
         select(fileIndex == 0)
-    ' "$CODEX_CONFIG" "$STATUS_LINE_CONFIG" "$FEATURES_CONFIG" >"$TEMP_CONFIG"
+    ' "$CODEX_CONFIG" "$FEATURES_CONFIG" >"$TEMP_CONFIG"
     mv "$TEMP_CONFIG" "$CODEX_CONFIG"
     TEMP_CONFIG=""
-fi
-
-if [[ -L "$HOOK_CONFIG" ]]; then
-    echo "[codex] $HOOK_CONFIG is a symlink (shared config), skipping the hook."
-else
-    if [[ ! -f "$HOOK_CONFIG" ]]; then
-        printf '{}\n' >"$HOOK_CONFIG"
-    fi
-    TEMP_HOOK_CONFIG="$(mktemp "$CODEX_DIR/hooks.json.XXXXXX")"
-    jq --arg command "$HOOK_COMMAND" '
-        .hooks = (.hooks // {}) |
-        .hooks.Stop = (
-            (.hooks.Stop // [])
-            | if any(.[]; any(.hooks[]?; .command == $command)) then . else . + [{"hooks": [{"type": "command", "command": $command, "timeout": 10, "statusMessage": "Preparing next steps"}]}] end
-        )
-    ' "$HOOK_CONFIG" >"$TEMP_HOOK_CONFIG"
-    mv "$TEMP_HOOK_CONFIG" "$HOOK_CONFIG"
-    TEMP_HOOK_CONFIG=""
-
-    echo "[codex] Next steps hook installed. Review and trust it with /hooks before it runs."
 fi
 
 if ! command -v codex >/dev/null 2>&1; then
