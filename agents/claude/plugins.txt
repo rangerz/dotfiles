@@ -21,3 +21,6 @@ plugin modern-web-guidance@claude-plugins-official
 
 marketplace openai/codex-plugin-cc
 plugin codex@openai-codex
+
+marketplace simplybychris/antigravity-plugin-cc
+plugin agy@antigravity-cc
