@@ -2,9 +2,8 @@
 [misc]
 pre_sudo = true
 assume_yes = true
-no_retry = true
-disable = ["containers", "pip3"]
-no_self_update = true
+ask_retry = false
+disable = ["containers", "pip3", "self_update"]
 
 [brew]
 greedy_cask = true
