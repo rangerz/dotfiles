@@ -45,11 +45,8 @@ esac
 EOF
 chmod +x "$MOCK_BIN/agy"
 
-mkdir -p "$TMP_HOME/.gemini/config"
+mkdir -p "$TMP_HOME/.gemini"
 echo "my instructions" >"$GEMINI_MD"
-HOOKS_JSON="$TMP_HOME/.gemini/config/hooks.json"
-HOOK_COMMAND="bash \"$CUR_DIR/hooks/next_steps.sh\""
-printf '{"mine": {"Stop": [{"command": "echo keep"}]}}\n' >"$HOOKS_JSON"
 
 SETTINGS="$TMP_HOME/.gemini/antigravity-cli/settings.json"
 REPO_SETTINGS="$CUR_DIR/settings.json"
@@ -63,16 +60,15 @@ grep -qxF 'mcp add chrome-devtools -- npx -y chrome-devtools-mcp@latest' "$AGY_L
 grep -qxF 'mcp add atlassian https://mcp.atlassian.com/v2/mcp' "$AGY_LOG" || fail "http MCP server was not added with its URL"
 [[ "$(readlink "$GEMINI_MD")" == "$GLOBAL_SRC" ]] || fail "GEMINI.md was not linked to the shared file"
 [[ "$(cat "$GEMINI_MD.bak")" == "my instructions" ]] || fail "existing GEMINI.md was not backed up"
-[[ "$(jq -r '.["dotfiles-next-steps"].Stop[0].command' "$HOOKS_JSON")" == "$HOOK_COMMAND" ]] || fail "next steps hook was not registered"
-[[ "$(jq -r '.mine.Stop[0].command' "$HOOKS_JSON")" == "echo keep" ]] || fail "install changed another hook"
 [[ "$(jq -S . "$SETTINGS")" == "$(jq -S . "$REPO_SETTINGS")" ]] || fail "fresh install does not match the repo file"
 # agy writes this file as 0600 itself (it holds the command allow list), so install keeps it that way
 [[ -n "$(find "$SETTINGS" -perm 600)" ]] || fail "settings.json is not 0600"
 compgen -G "$SETTINGS.*" >/dev/null && fail "temp file left behind for settings.json"
 
-# Existing settings with local-only keys, a local-only deny rule and values the repo overrides
+# Existing settings with local-only keys (a custom status line among them), a local-only deny rule and values the repo overrides
 cat >"$SETTINGS" <<'EOF'
 {
+  "statusLine": { "type": "command", "command": "my-statusline", "enabled": true },
   "model": "local-model",
   "agentMode": "local-mode",
   "permissions": { "allow": ["command(ls)"], "deny": ["command(rm -rf)", "command(git push --force)"] },
@@ -93,6 +89,7 @@ PATH="$MOCK_BIN:$PATH" AGY_LOG="$AGY_LOG" HOME="$TMP_HOME" "$CUR_DIR/install.sh"
 jq -e '.permissions.deny | index("command(git push --force)")' "$SETTINGS" >/dev/null || fail "dropped a local-only deny rule"
 [[ "$(jq -s '.[1].permissions.deny - .[0].permissions.deny' "$SETTINGS" "$REPO_SETTINGS")" == '[]' ]] || fail "a repo deny rule is missing"
 [[ "$(jq '.permissions.deny | length == (unique | length)' "$SETTINGS")" == true ]] || fail "deny rules are duplicated"
+[[ "$(jq -r .statusLine.command "$SETTINGS")" == my-statusline ]] || fail "install dropped a custom status line"
 cmp -s "$SETTINGS" "$TMP_HOME/first-settings" || fail "rerun changed settings.json"
 [[ -n "$(find "$SETTINGS" -perm 600)" ]] || fail "settings.json is not 0600 after merge"
 compgen -G "$SETTINGS.*" >/dev/null && fail "temp file left behind"
@@ -102,95 +99,6 @@ echo '{oops' >"$SETTINGS"
 PATH="$MOCK_BIN:$PATH" AGY_LOG="$AGY_LOG" HOME="$TMP_HOME" "$CUR_DIR/install.sh" >/dev/null 2>&1 || fail "install failed on invalid settings.json"
 [[ "$(cat "$SETTINGS")" == '{oops' ]] || fail "invalid settings.json was modified"
 rm -f "$SETTINGS"
-
-# The adapter asks for next steps once, only after a normal turn end without them
-TRANSCRIPT="$TMP_HOME/transcript.jsonl"
-run_hook() { jq -cn --arg t "$TRANSCRIPT" "{transcriptPath: \$t} + $1" | bash "$CUR_DIR/hooks/next_steps.sh"; }
-# 200+ characters: the shared hook skips shorter answers
-printf '%s\n' '{"type":"USER_INPUT","content":"hi"}' "$(jq -cn --arg c "$(printf 'x%.0s' {1..200})" '{type: "PLANNER_RESPONSE", content: $c}')" >"$TRANSCRIPT"
-[[ "$(run_hook '{terminationReason: "NO_TOOL_CALL", continuationActive: false}' | jq -r '.decision')" == continue ]] ||
-    fail "hook did not ask for next steps"
-run_hook '{terminationReason: "NO_TOOL_CALL", continuationActive: false}' | jq -e '.reason | contains("Next steps:")' >/dev/null ||
-    fail "hook did not pass the shared prompt"
-[[ "$(run_hook '{terminationReason: "NO_TOOL_CALL", continuationActive: true}')" == '{}' ]] || fail "hook asked again in the same turn"
-[[ "$(run_hook '{terminationReason: "USER_CANCELED", continuationActive: false}')" == '{}' ]] || fail "hook continued a canceled turn"
-printf '%s\n' '{"type":"PLANNER_RESPONSE","content":"Done\n\nNext steps:\n1. x"}' >"$TRANSCRIPT"
-[[ "$(run_hook '{terminationReason: "NO_TOOL_CALL", continuationActive: false}')" == '{}' ]] || fail "hook blocked an answer with next steps"
-# Lines that are not JSON (a truncated last line, stray text) are skipped, not fatal
-printf '%s\n' '{broken' "$(jq -cn --arg c "$(printf 'y%.0s' {1..200})" '{type: "PLANNER_RESPONSE", content: $c}')" 'not json' '{"type":"PLANNER_RES' >"$TRANSCRIPT"
-[[ "$(run_hook '{terminationReason: "NO_TOOL_CALL", continuationActive: false}' | jq -r '.decision')" == continue ]] ||
-    fail "hook did not read the answer past invalid transcript lines"
-printf '%s\n' 'garbage' '{oops' >"$TRANSCRIPT"
-[[ "$(run_hook '{terminationReason: "NO_TOOL_CALL", continuationActive: false}')" == '{}' ]] || fail "hook failed on a transcript with no valid lines"
-rm "$TRANSCRIPT"
-[[ "$(run_hook '{terminationReason: "NO_TOOL_CALL", continuationActive: false}')" == '{}' ]] || fail "hook blocked without a transcript"
-
-# Status line: settings point at the repo script, and it renders the documented payload fields
-[[ "$(jq -r .statusLine.command "$REPO_SETTINGS")" == 'bash ~/.dotfiles/agents/agy/statusline.sh' ]] || fail "statusLine does not run the repo script"
-SL_REPO="$TMP_HOME/project"
-git init -q -b sl-branch "$SL_REPO"
-# TMPDIR keeps the git cache inside the throwaway HOME
-mkdir -p "$TMP_HOME/tmp"
-statusline() { HOME="$TMP_HOME" TMPDIR="$TMP_HOME/tmp" bash "$CUR_DIR/statusline.sh" <<<"$1"; }
-# Compare the text with colors stripped; the powerline arrows stay
-plain() { statusline "$1" | sed $'s/\e\\[[0-9;]*m//g'; }
-payload="$(jq -cn --arg dir "$SL_REPO" '{
-    agent_state: "working", cwd: $dir, workspace: {current_dir: $dir}, cycle_mode: "accept-edits",
-    model: {display_name: "Gemini 4 Argon (Medium)", effort: "medium"}, context_window: {used_percentage: 14.24},
-    quota: {
-        "gemini-weekly": {remaining_fraction: 0.9378, reset_in_seconds: 560580},
-        "gemini-daily": {remaining_fraction: 0.5, disabled: true},
-        "g1-credits": {remaining_amount: 120}
-    },
-    cost: {total_usd: 0.4213}, vcs: {type: "git", branch: "agy-branch", dirty: true}
-}')"
-A=$'\xee\x82\xb0' # powerline arrow, written as bytes so no invisible glyph sits in the source
-expected=" ⚙ working $A Gemini 4 Argon $A medium $A ctx 14% $A accept-edits $A"$'\n'
-expected+=" weekly 93% ↻155h $A \$0.42 $A"$'\n'
-expected+=" agy-branch $A ● $A ~/project $A"
-[[ "$(plain "$payload")" == "$expected" ]] || fail "status line did not render the full payload: $(plain "$payload")"
-# Git line: owner/repo from an https origin, +/- line counts and ↑ahead from git itself
-SL_GIT="$TMP_HOME/gitproj"
-git init -q -b main "$SL_GIT"
-g() { git -C "$SL_GIT" -c user.name=test -c user.email=test@example.com -c commit.gpgSign=false "$@"; }
-printf 'one\n' >"$SL_GIT/a.txt"
-g add a.txt && g commit -qm one
-g remote add origin https://github.com/owner/repo.git
-g update-ref refs/remotes/origin/main HEAD
-g branch -q --set-upstream-to=origin/main
-printf 'two\n' >"$SL_GIT/b.txt"
-g add b.txt && g commit -qm two
-printf 'more\n' >>"$SL_GIT/a.txt"
-[[ "$(plain "{\"cwd\": \"$SL_GIT\"}" | tail -n 1)" == " owner/repo $A main $A +1 -0 $A ↑1 $A ~/gitproj $A" ]] ||
-    fail "status line git line is wrong: $(plain "{\"cwd\": \"$SL_GIT\"}" | tail -n 1)"
-# Git output is cached for 5s: a new change shows only once the cache is older than that
-printf 'more\n' >>"$SL_GIT/a.txt"
-grep -qF ' +1 -0 ' <<<"$(plain "{\"cwd\": \"$SL_GIT\"}" | tail -n 1)" || fail "status line did not reuse the fresh git cache"
-for f in "$TMP_HOME/tmp"/agy-statusline-*/*; do
-    sed 's/^[0-9]*/0/' "$f" >"$f.old" && mv "$f.old" "$f" # age every cache entry past 5s
-done
-grep -qF ' +2 -0 ' <<<"$(plain "{\"cwd\": \"$SL_GIT\"}" | tail -n 1)" || fail "status line did not refresh an expired git cache"
-# A corrupt cache entry is rebuilt instead of breaking the status line
-for f in "$TMP_HOME/tmp"/agy-statusline-*/*; do echo garbage >"$f"; done
-grep -qF ' +2 -0 ' <<<"$(plain "{\"cwd\": \"$SL_GIT\"}" | tail -n 1)" || fail "status line did not rebuild a corrupt git cache"
-# The cache dir is private to the user
-[[ -n "$(find "$TMP_HOME/tmp"/agy-statusline-* -maxdepth 0 -perm 700)" ]] || fail "status line cache dir is not 0700"
-# A cache dir someone else owns (here a link to /, owned by root) must not break the status line.
-# shortcut: this can't prove the -O check itself (a non-root test can't plant entries in a dir it doesn't own)
-if [[ "$(id -u)" != 0 ]]; then
-    FOREIGN_TMP="$TMP_HOME/foreign-tmp"
-    mkdir -p "$FOREIGN_TMP" && ln -s / "$FOREIGN_TMP/agy-statusline-$(id -u)"
-    foreign() { HOME="$TMP_HOME" TMPDIR="$FOREIGN_TMP" bash "$CUR_DIR/statusline.sh" <<<"{\"cwd\": \"$SL_GIT\"}" | tail -n 1; }
-    foreign >/dev/null
-    printf 'more\n' >>"$SL_GIT/a.txt"
-    grep -qF ' +3 -0 ' <<<"$(foreign)" || fail "status line broke on a cache dir it does not own"
-fi
-# Without vcs.branch the branch comes from git
-grep -qF ' sl-branch ' <<<"$(plain "{\"cwd\": \"$SL_REPO\"}")" || fail "status line did not fall back to the git branch"
-# Missing fields fall back instead of shifting columns; no cwd means no git or directory line
-[[ "$(plain '{}')" == " ● ready $A - $A ctx 0% $A default $A" ]] || fail "status line mishandled an empty payload: $(plain '{}')"
-# default mode (a mode that did not apply) is flagged in red
-grep -qF $'\e[48;5;131m default' <<<"$(statusline '{}')" || fail "default mode is not shown in red"
 
 PATH="$MOCK_BIN:$PATH" AGY_LOG="$AGY_LOG" HOME="$TMP_HOME" "$CUR_DIR/install.sh" >/dev/null
 [[ "$(cat "$GEMINI_MD.bak")" == "my instructions" ]] || fail "rerun overwrote the GEMINI.md backup"
@@ -209,20 +117,7 @@ stamped=("$GEMINI_MD".bak.*)
 HOME="$TMP_HOME" "$CUR_DIR/uninstall.sh" >/dev/null
 [[ ! -L "$GEMINI_MD" && "$(cat "$GEMINI_MD")" == edited ]] || fail "uninstall did not restore GEMINI.md from .bak"
 [[ ! -e "$GEMINI_MD.bak" ]] || fail "uninstall left GEMINI.md.bak"
-[[ "$(jq -c 'keys' "$HOOKS_JSON")" == '["mine"]' ]] || fail "uninstall did not remove only the next steps hook"
-# Our status line points into the repo, which the top-level uninstall deletes; other settings stay
-[[ "$(jq 'has("statusLine")' "$SETTINGS")" == false ]] || fail "uninstall left the repo status line"
-[[ "$(jq -s '.[0] == (.[1] | del(.statusLine))' "$SETTINGS" "$REPO_SETTINGS")" == true ]] || fail "uninstall changed other settings"
-[[ -n "$(find "$SETTINGS" -perm 600)" ]] || fail "uninstall changed settings.json permissions"
-
-# A status line the user set up is not ours: keep it
-jq '.statusLine = {type: "command", command: "my-statusline", enabled: true}' "$SETTINGS" >"$SETTINGS.tmp" && mv "$SETTINGS.tmp" "$SETTINGS"
-HOME="$TMP_HOME" "$CUR_DIR/uninstall.sh" >/dev/null
-[[ "$(jq -r '.statusLine.command' "$SETTINGS")" == my-statusline ]] || fail "uninstall removed a status line it did not set"
-
-# Invalid settings.json: left untouched, and the rest of uninstall still runs
-echo '{oops' >"$SETTINGS"
-HOME="$TMP_HOME" "$CUR_DIR/uninstall.sh" >/dev/null || fail "uninstall failed on invalid settings.json"
-[[ "$(cat "$SETTINGS")" == '{oops' ]] || fail "uninstall modified an invalid settings.json"
+# Uninstall leaves settings.json alone
+[[ "$(jq -S . "$SETTINGS")" == "$(jq -S . "$REPO_SETTINGS")" ]] || fail "uninstall changed settings.json"
 
 echo "[agy test] OK"
