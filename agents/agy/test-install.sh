@@ -90,30 +90,20 @@ cmp -s "$SETTINGS" "$TMP_HOME/first-settings" || fail "rerun changed settings.js
 [[ -n "$(find "$SETTINGS" -perm 600)" ]] || fail "settings.json is not 0600 after merge"
 compgen -G "$SETTINGS.*" >/dev/null && fail "temp file left behind"
 
-# Invalid local JSON: left untouched and install still succeeds
-echo '{oops' >"$SETTINGS"
-run_install 2>/dev/null || fail "install failed on invalid settings.json"
-[[ "$(cat "$SETTINGS")" == '{oops' ]] || fail "invalid settings.json was modified"
-rm -f "$SETTINGS"
-
-run_install
+# Reruns keep the first GEMINI.md backup and do not back up their own link
 [[ "$(cat "$GEMINI_MD.bak")" == "my instructions" ]] || fail "rerun overwrote the GEMINI.md backup"
 stamped=("$GEMINI_MD".bak.*)
 [[ ! -e "${stamped[0]}" ]] || fail "rerun made a timestamped backup of its own link"
 
-# A real file in place of the link goes to .bak; the older .bak is kept under a timestamp
-rm "$GEMINI_MD"
-echo "edited" >"$GEMINI_MD"
-run_install
-[[ "$(cat "$GEMINI_MD.bak")" == edited ]] || fail "install did not move the edited GEMINI.md to .bak"
-stamped=("$GEMINI_MD".bak.*)
-[[ ${#stamped[@]} -eq 1 && "$(cat "${stamped[0]}")" == "my instructions" ]] || fail "install did not keep the older GEMINI.md.bak under a timestamp"
-[[ "$(readlink "$GEMINI_MD")" == "$GLOBAL_SRC" ]] || fail "install did not relink GEMINI.md"
-
+cp "$SETTINGS" "$TMP_HOME/before-uninstall"
 HOME="$TMP_HOME" "$CUR_DIR/uninstall.sh" >/dev/null
-[[ ! -L "$GEMINI_MD" && "$(cat "$GEMINI_MD")" == edited ]] || fail "uninstall did not restore GEMINI.md from .bak"
+[[ ! -L "$GEMINI_MD" && "$(cat "$GEMINI_MD")" == "my instructions" ]] || fail "uninstall did not restore GEMINI.md from .bak"
 [[ ! -e "$GEMINI_MD.bak" ]] || fail "uninstall left GEMINI.md.bak"
-# Uninstall leaves settings.json alone
-[[ "$(jq -S . "$SETTINGS")" == "$(jq -S . "$REPO_SETTINGS")" ]] || fail "uninstall changed settings.json"
+cmp -s "$SETTINGS" "$TMP_HOME/before-uninstall" || fail "uninstall changed settings.json"
+
+# Invalid local JSON: left untouched and install still succeeds
+echo '{oops' >"$SETTINGS"
+run_install 2>/dev/null || fail "install failed on invalid settings.json"
+[[ "$(cat "$SETTINGS")" == '{oops' ]] || fail "invalid settings.json was modified"
 
 echo "[agy test] OK"

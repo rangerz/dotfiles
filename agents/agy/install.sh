@@ -33,11 +33,9 @@ if jq -s '.[0] as $local | .[1] as $repo | ($local * $repo)
     | .permissions.deny = (($local.permissions.deny // []) as $l | $l + (($repo.permissions.deny // []) - $l))' "$SETTINGS" "$CUR_DIR/settings.json" >"$tmp"; then
     # No chmod: mktemp's 0600 matches what agy itself writes
     mv "$tmp" "$SETTINGS"
-    tmp=""
     echo "[agy] Merged settings into $SETTINGS"
 else
-    rm -f "$tmp"
-    tmp=""
+    # The EXIT trap removes the temp file
     echo "[agy] Could not merge settings (see jq error above), skipping."
 fi
 
@@ -51,11 +49,13 @@ while read -ra parts || [[ ${#parts[@]} -gt 0 ]]; do
     case "$name" in
     "" | \#*) continue ;;
     esac
-    # `agy mcp add` adds or updates, so a rerun is safe
+    # http URLs are passed as is, stdio commands after --
+    # shortcut: args cannot contain spaces (no quoting support); use `agy mcp add` by hand if one does
     if [[ "${parts[1]:-}" == http*://* ]]; then
-        agy mcp add "$name" "${parts[1]}" </dev/null || echo "[agy] Failed to add MCP server $name, continuing."
+        args=("${parts[1]}")
     else
-        # shortcut: args cannot contain spaces (no quoting support); use `agy mcp add` by hand if one does
-        agy mcp add "$name" -- "${parts[@]:1}" </dev/null || echo "[agy] Failed to add MCP server $name, continuing."
+        args=(-- "${parts[@]:1}")
     fi
+    # `agy mcp add` adds or updates, so a rerun is safe
+    agy mcp add "$name" "${args[@]}" </dev/null || echo "[agy] Failed to add MCP server $name, continuing."
 done <"$CUR_DIR/../mcps.txt"
