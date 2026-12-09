@@ -50,8 +50,9 @@ echo "my instructions" >"$GEMINI_MD"
 
 SETTINGS="$TMP_HOME/.gemini/antigravity-cli/settings.json"
 REPO_SETTINGS="$CUR_DIR/settings.json"
+run_install() { PATH="$MOCK_BIN:$PATH" AGY_LOG="$AGY_LOG" HOME="$TMP_HOME" "$CUR_DIR/install.sh" >/dev/null; }
 
-PATH="$MOCK_BIN:$PATH" AGY_LOG="$AGY_LOG" HOME="$TMP_HOME" "$CUR_DIR/install.sh" >/dev/null
+run_install
 [[ "$(head -n 1 "$AGY_LOG")" == 'plugin import claude' ]] || fail "plugins were not imported from Claude first"
 # One add per server in mcps.txt; http URLs are passed as is, stdio servers keep their args after --
 MCP_COUNT="$(grep -cvE '^[[:space:]]*(#|$)' "$CUR_DIR/../mcps.txt")"
@@ -61,9 +62,6 @@ grep -qxF 'mcp add atlassian https://mcp.atlassian.com/v2/mcp' "$AGY_LOG" || fai
 [[ "$(readlink "$GEMINI_MD")" == "$GLOBAL_SRC" ]] || fail "GEMINI.md was not linked to the shared file"
 [[ "$(cat "$GEMINI_MD.bak")" == "my instructions" ]] || fail "existing GEMINI.md was not backed up"
 [[ "$(jq -S . "$SETTINGS")" == "$(jq -S . "$REPO_SETTINGS")" ]] || fail "fresh install does not match the repo file"
-# agy writes this file as 0600 itself (it holds the command allow list), so install keeps it that way
-[[ -n "$(find "$SETTINGS" -perm 600)" ]] || fail "settings.json is not 0600"
-compgen -G "$SETTINGS.*" >/dev/null && fail "temp file left behind for settings.json"
 
 # Existing settings with local-only keys (a custom status line among them), a local-only deny rule and values the repo overrides
 cat >"$SETTINGS" <<'EOF'
@@ -71,36 +69,34 @@ cat >"$SETTINGS" <<'EOF'
   "statusLine": { "type": "command", "command": "my-statusline", "enabled": true },
   "model": "local-model",
   "agentMode": "local-mode",
-  "permissions": { "allow": ["command(ls)"], "deny": ["command(rm -rf)", "command(git push --force)"] },
-  "trustedWorkspaces": ["/local/path"]
+  "permissions": { "allow": ["command(ls)"], "deny": ["command(rm -rf)", "command(git push --force)"] }
 }
 EOF
-PATH="$MOCK_BIN:$PATH" AGY_LOG="$AGY_LOG" HOME="$TMP_HOME" "$CUR_DIR/install.sh" >/dev/null
+run_install
 cp "$SETTINGS" "$TMP_HOME/first-settings"
-PATH="$MOCK_BIN:$PATH" AGY_LOG="$AGY_LOG" HOME="$TMP_HOME" "$CUR_DIR/install.sh" >/dev/null
-# Every repo value is applied (deny aside, which is a union, checked below)
+run_install
+# Every repo value is applied (deny aside, which is a union, checked below); allow is replaced, not unioned,
+# so a broad local rule cannot outlive the repo list
 [[ "$(jq -s 'map(del(.permissions.deny)) | .[0] * .[1] == .[0]' "$SETTINGS" "$REPO_SETTINGS")" == true ]] || fail "repo values not applied"
-# allow is replaced, not unioned, so a broad local rule cannot outlive the repo list
-[[ "$(jq -s '.[0].permissions.allow == .[1].permissions.allow' "$SETTINGS" "$REPO_SETTINGS")" == true ]] || fail "permissions.allow is not the repo list"
 # Empty on purpose: proceed-in-sandbox already runs sandboxed commands unprompted, and an allow rule
 # only adds running outside the sandbox unprompted; the sandbox, not a command regex, is the boundary
 [[ "$(jq -c .permissions.allow "$REPO_SETTINGS")" == '[]' ]] || fail "repo permissions.allow is not empty"
-[[ "$(jq -c .trustedWorkspaces "$SETTINGS")" == '["/local/path"]' ]] || fail "lost local-only key"
 jq -e '.permissions.deny | index("command(git push --force)")' "$SETTINGS" >/dev/null || fail "dropped a local-only deny rule"
 [[ "$(jq -s '.[1].permissions.deny - .[0].permissions.deny' "$SETTINGS" "$REPO_SETTINGS")" == '[]' ]] || fail "a repo deny rule is missing"
 [[ "$(jq '.permissions.deny | length == (unique | length)' "$SETTINGS")" == true ]] || fail "deny rules are duplicated"
 [[ "$(jq -r .statusLine.command "$SETTINGS")" == my-statusline ]] || fail "install dropped a custom status line"
 cmp -s "$SETTINGS" "$TMP_HOME/first-settings" || fail "rerun changed settings.json"
+# agy writes this file as 0600 itself (it holds the command allow list), so install keeps it that way
 [[ -n "$(find "$SETTINGS" -perm 600)" ]] || fail "settings.json is not 0600 after merge"
 compgen -G "$SETTINGS.*" >/dev/null && fail "temp file left behind"
 
 # Invalid local JSON: left untouched and install still succeeds
 echo '{oops' >"$SETTINGS"
-PATH="$MOCK_BIN:$PATH" AGY_LOG="$AGY_LOG" HOME="$TMP_HOME" "$CUR_DIR/install.sh" >/dev/null 2>&1 || fail "install failed on invalid settings.json"
+run_install 2>/dev/null || fail "install failed on invalid settings.json"
 [[ "$(cat "$SETTINGS")" == '{oops' ]] || fail "invalid settings.json was modified"
 rm -f "$SETTINGS"
 
-PATH="$MOCK_BIN:$PATH" AGY_LOG="$AGY_LOG" HOME="$TMP_HOME" "$CUR_DIR/install.sh" >/dev/null
+run_install
 [[ "$(cat "$GEMINI_MD.bak")" == "my instructions" ]] || fail "rerun overwrote the GEMINI.md backup"
 stamped=("$GEMINI_MD".bak.*)
 [[ ! -e "${stamped[0]}" ]] || fail "rerun made a timestamped backup of its own link"
@@ -108,7 +104,7 @@ stamped=("$GEMINI_MD".bak.*)
 # A real file in place of the link goes to .bak; the older .bak is kept under a timestamp
 rm "$GEMINI_MD"
 echo "edited" >"$GEMINI_MD"
-PATH="$MOCK_BIN:$PATH" AGY_LOG="$AGY_LOG" HOME="$TMP_HOME" "$CUR_DIR/install.sh" >/dev/null
+run_install
 [[ "$(cat "$GEMINI_MD.bak")" == edited ]] || fail "install did not move the edited GEMINI.md to .bak"
 stamped=("$GEMINI_MD".bak.*)
 [[ ${#stamped[@]} -eq 1 && "$(cat "${stamped[0]}")" == "my instructions" ]] || fail "install did not keep the older GEMINI.md.bak under a timestamp"
