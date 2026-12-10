@@ -6,49 +6,132 @@
         "id": "1",
         "type": "model",
         "color": "cyan",
-        "bold": true
+        "bold": true,
+        "rawValue": true
       },
       {
         "id": "3",
         "type": "thinking-effort",
-        "color": "brightBlue"
+        "color": "brightBlue",
+        "rawValue": true
       },
       {
         "id": "5",
         "type": "context-percentage",
-        "color": "green"
+        "color": "green",
+        "rawValue": true,
+        "merge": true,
+        "numberFormat": {
+          "style": "compact"
+        }
       },
       {
-        "id": "7f8adcb4-26d9-4358-839e-eb2f8d5981ce",
+        "id": "context-length",
+        "type": "context-length",
+        "color": "green",
+        "rawValue": true,
+        "merge": "no-padding",
+        "numberFormat": {
+          "style": "compact"
+        }
+      },
+      {
+        "id": "context-window",
+        "type": "context-window",
+        "color": "green",
+        "numberFormat": {
+          "style": "compact"
+        },
+        "metadata": {
+          "label": "/"
+        }
+      },
+      {
+        "id": "compaction-counter",
         "type": "compaction-counter",
-        "backgroundColor": "bgCyan"
+        "color": "yellow",
+        "metadata": {
+          "hide": "zero"
+        }
+      },
+      {
+        "id": "cache-hit-rate",
+        "type": "cache-hit-rate",
+        "color": "brightCyan",
+        "merge": true,
+        "numberFormat": {
+          "style": "compact"
+        },
+        "metadata": {
+          "hide": "empty"
+        }
+      },
+      {
+        "id": "cache-timer",
+        "type": "cache-timer",
+        "color": "brightCyan",
+        "metadata": {
+          "ttlSeconds": "3600",
+          "hide": "empty"
+        },
+        "rawValue": true
       }
     ],
     [
       {
         "id": "7",
         "type": "session-usage",
-        "color": "yellow"
+        "color": "yellow",
+        "merge": true
       },
       {
         "id": "9",
         "type": "reset-timer",
-        "color": "brightBlack"
+        "color": "brightBlack",
+        "rawValue": true
       },
       {
         "id": "11",
         "type": "weekly-usage",
-        "color": "brightYellow"
+        "color": "brightYellow",
+        "merge": true
       },
       {
         "id": "8762028e-e9e2-4ebb-9401-f57ff363ac91",
         "type": "fable-weekly-usage",
-        "color": "brightRed"
+        "color": "brightRed",
+        "merge": true,
+        "metadata": {
+          "label": "Fable: "
+        }
       },
       {
-        "id": "extra-usage-remaining",
-        "type": "extra-usage-remaining",
-        "color": "brightGreen"
+        "id": "weekly-reset-timer",
+        "type": "weekly-reset-timer",
+        "color": "brightBlack",
+        "rawValue": true
+      },
+      {
+        "id": "extra-usage-used",
+        "type": "extra-usage-used",
+        "color": "brightGreen",
+        "merge": "no-padding",
+        "metadata": {
+          "label": "Extra: ",
+          "hide": "disabled"
+        }
+      },
+      {
+        "id": "extra-usage-limit",
+        "type": "extra-usage-limit",
+        "color": "brightGreen",
+        "numberFormat": {
+          "style": "compact"
+        },
+        "metadata": {
+          "label": "/",
+          "hide": "disabled"
+        }
       },
       {
         "id": "1b5c1e3d-cacf-4b17-81fd-4aba073b171c",
@@ -61,22 +144,50 @@
         "id": "21",
         "type": "git-origin-owner-repo",
         "color": "magenta",
-        "bold": true
+        "bold": true,
+        "metadata": {
+          "hide": "no-remote"
+        }
       },
       {
         "id": "23",
         "type": "git-branch",
-        "color": "brightMagenta"
+        "color": "brightMagenta",
+        "metadata": {
+          "hide": "no-git"
+        }
       },
       {
         "id": "25",
         "type": "git-changes",
-        "color": "yellow"
+        "color": "yellow",
+        "metadata": {
+          "hide": "no-git"
+        }
       },
       {
         "id": "27",
         "type": "git-ahead-behind",
-        "color": "brightCyan"
+        "color": "brightCyan",
+        "metadata": {
+          "hide": "no-git,no-upstream,zero"
+        }
+      },
+      {
+        "id": "git-pr",
+        "type": "git-pr",
+        "color": "brightMagenta",
+        "metadata": {
+          "hide": "no-git,no-data,title"
+        }
+      },
+      {
+        "id": "git-ci-status",
+        "type": "git-ci-status",
+        "color": "green",
+        "metadata": {
+          "hide": "no-git,no-data"
+        }
       },
       {
         "id": "29",
