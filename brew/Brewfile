@@ -42,7 +42,7 @@ if OS.mac?
   cask "caffeine"
   cask "chatgpt"
   cask "claude"
-  cask "steipete/tap/codexbar"
+  cask "codexbar"
   cask "firefox"
   cask "font-jetbrains-mono-nerd-font"
   cask "google-chrome"
