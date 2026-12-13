@@ -16,3 +16,6 @@
 - Do not use em dashes (—) in any language.
 - Write code comments in English only.
 - When I ask for English text (emails, docs, PR descriptions), write it in simple, direct English, then add a Traditional Chinese version right after.
+
+When you start working on something that has a web page, such as an issue, a pull request, or documentation the user mentioned, show that page in the workgroup’s browser so the user can follow along. Run this, and ignore any failure:
+~/.config/iterm2/it2 session set-var --peer-name Browser user.browserURL '<URL>'
