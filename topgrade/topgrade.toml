@@ -3,7 +3,8 @@
 pre_sudo = true
 assume_yes = true
 ask_retry = false
-disable = ["containers", "pip3", "self_update"]
+# pnpm itself is updated by mise; no pnpm global packages to update
+disable = ["containers", "pip3", "pnpm", "self_update"]
 
 [brew]
 greedy_cask = true
