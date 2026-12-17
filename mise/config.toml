@@ -3,6 +3,7 @@
 [tools]
 node = "lts"
 python = "3"
+pnpm = "latest"
 ruff = "latest"
 rust = { version = "latest", targets = "wasm32-wasip1" }
 
