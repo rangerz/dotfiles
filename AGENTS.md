@@ -9,7 +9,7 @@ Dotfiles for macOS, Linux, and WSL. The repo always lives at `~/.dotfiles` (inst
 - Keep `README.zh-TW.md` in sync with `README.md`.
 
 ## Checks
-`scripts/check.sh` must pass: shellcheck, `shfmt -d .` (fix with `shfmt -w .`) and every `*/test-install.sh`. CI runs it on push and PR. `.githooks/pre-commit` runs the lint on staged scripts and every test on the staged copy (enabled by `git/install.sh`). Add a `<module>/test-install.sh` for installer logic you change; both pick it up.
+`scripts/check.sh` must pass: shellcheck, `shfmt -d .` (fix with `shfmt -w .`) and every `*/test-install.sh`. CI runs it on push and PR. `.githooks/pre-commit` runs the lint on staged scripts, actionlint on staged `.github/workflows/*.yml` and `*.yaml`, and every test on the staged copy (enabled by `git/install.sh`). Add a `<module>/test-install.sh` for installer logic you change; both pick it up.
 In Claude Code cloud sessions, `.claude/hooks/session-start.sh` installs these tools and enables the hook; `git/install.sh` there only enables the hook and skips `include.path` (it would override commit signing).
 
 ## Commits
