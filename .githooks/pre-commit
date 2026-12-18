@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Format and lint staged shell scripts, and run every installer self-check on the staged copy
+# Format and lint staged shell scripts and workflows, and run every installer self-check on the staged copy
 set -euo pipefail
 
 for tool in shfmt shellcheck; do
@@ -54,9 +54,29 @@ for test in "$index"/*/test-install.sh "$index"/agents/*/test-install.sh; do
     env "${unset_env[@]}" "$test"
 done
 
-((${#scripts[@]} > 0)) || exit 0
-
 fail=0
+
+workflows=()
+for f in "${staged[@]}"; do
+    case "$f" in
+    .github/workflows/*.yml | .github/workflows/*.yaml) workflows+=("$f") ;;
+    esac
+done
+if ((${#workflows[@]} > 0)); then
+    if ! command -v actionlint >/dev/null 2>&1; then
+        echo "[pre-commit] actionlint is not installed (brew install actionlint), or skip with --no-verify."
+        exit 1
+    fi
+    # Lint the staged copy; actionlint finds .github/workflows from the current directory
+    if ! out=$(cd "$index" && actionlint "${workflows[@]}" 2>&1); then
+        echo "[pre-commit] actionlint"
+        echo "$out"
+        fail=1
+    fi
+fi
+
+((${#scripts[@]} > 0)) || exit "$fail"
+
 for f in "${scripts[@]}"; do
     # Lint the staged copy with -x so it follows `source` (e.g. agents/link.sh)
     if ! out=$(git show ":$f" | shfmt -d --filename "$f" 2>&1 && cd "$index" && shellcheck -x "$f" 2>&1); then
