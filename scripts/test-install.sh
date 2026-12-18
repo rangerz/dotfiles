@@ -164,4 +164,19 @@ git -C "$TMP_HOME/wt" add c.txt
 git_commit "$TMP_HOME/wt" worktree >/dev/null 2>&1 || fail "pre-commit hook broke a commit in a linked worktree"
 [[ "$(git -C "$hooked" config core.bare)" == false ]] || fail "pre-commit hook in a linked worktree made the main repo bare"
 
+# Staged workflows go through actionlint; skipped where it is not installed (the Ubuntu CI image)
+if command -v actionlint >/dev/null 2>&1; then
+    mkdir -p "$hooked/.github/workflows"
+    printf 'on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n' \
+        >"$hooked/.github/workflows/ok.yml"
+    git -C "$hooked" add .github
+    git_commit "$hooked" good-workflow >/dev/null 2>&1 || fail "pre-commit hook rejected a valid workflow"
+    printf 'on: push\njobs:\n  a:\n    steps:\n      - run: echo ok\n' >"$hooked/.github/workflows/bad.yml"
+    git -C "$hooked" add .github
+    if out="$(git_commit "$hooked" bad-workflow 2>&1)"; then
+        fail "pre-commit hook accepted a workflow without runs-on"
+    fi
+    [[ "$out" == *runs-on* ]] || fail "pre-commit hook rejected the bad workflow for another reason: $out"
+fi
+
 echo "[scripts test] OK"
