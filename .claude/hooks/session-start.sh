@@ -21,6 +21,16 @@ if ! command -v shfmt >/dev/null 2>&1; then
     fi
 fi
 
+# actionlint (.githooks/pre-commit on staged workflows): pinned release tarball, same version as brew
+ACTIONLINT_VERSION=1.7.12
+if ! command -v actionlint >/dev/null 2>&1; then
+    if ! curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" |
+        tar -xz -C /usr/local/bin actionlint; then
+        rm -f /usr/local/bin/actionlint
+        echo "[session-start] actionlint install failed, continuing" >&2
+    fi
+fi
+
 # yq (agents/codex/test-install.sh): mikefarah's Go binary; apt's yq is a different Python tool, so check the version string
 YQ_VERSION=v4.54.3
 if ! grep -qF mikefarah <<<"$(yq --version 2>/dev/null)"; then
