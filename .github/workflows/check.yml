@@ -41,10 +41,10 @@ jobs:
           sudo apt-get install -y -q zsh
 
       # zsh comes with macOS; the image's brew bash would hide bash 3.2 bugs, so put /bin/bash first
-      - name: Install shellcheck and use stock bash (macOS)
+      - name: Install shellcheck and actionlint, and use stock bash (macOS)
         if: runner.os == 'macOS'
         run: |
-          brew install shellcheck jq
+          brew install shellcheck jq actionlint
           mkdir -p "$RUNNER_TEMP/stock-bash"
           ln -s /bin/bash "$RUNNER_TEMP/stock-bash/bash"
           echo "$RUNNER_TEMP/stock-bash" >>"$GITHUB_PATH"
