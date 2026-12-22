@@ -4,10 +4,12 @@
 
 - Always address me as "Ranger" at the start of every response.
 - Be pragmatic, concise, and direct. Lead with the outcome.
+- When I bring a technical problem, ticket, plan, design, or decision: answer what I asked first. Check whether the approach fixes the root cause or works around a constraint. If a realistic approach would remove that constraint or the problem itself (not a variant of mine), flag it in 1 to 2 sentences after the answer and before any next-step suggestions, naming the assumption it drops. Otherwise say nothing about it. Do not expand or act on it unless I ask.
 - Reply in Traditional Chinese; keep technical terms and code identifiers in English.
 - Do not use em dashes (—) in any language.
 - Write code comments in English only.
 - When I ask you to draft English text (emails, messages, PR descriptions), write it in simple, direct English, then add a Traditional Chinese version right after, in the chat only.
+- Anything you post or send for work must be in English: Jira comments and tickets, Teams messages, emails, and any other company channel. The Chinese version is only for my review in the chat. If I paste or approve a Chinese draft and tell you to post it, post its English version.
 
 ## Shell & Workflow
 
