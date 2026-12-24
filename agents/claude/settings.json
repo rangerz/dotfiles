@@ -43,6 +43,7 @@
   "spinnerTipsEnabled": false,
   "cleanupPeriodDays": 90,
   "showClearContextOnPlanAccept": true,
+  "showThinkingSummaries": true,
   "fallbackModel": ["sonnet"],
   "switchModelsOnFlag": true
 }
