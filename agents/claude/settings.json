@@ -38,6 +38,7 @@
     }
   },
   "tui": "fullscreen",
+  "spinnerTipsEnabled": false,
   "switchModelsOnFlag": true,
   "skipAutoPermissionPrompt": true
 }
