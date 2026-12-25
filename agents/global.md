@@ -26,6 +26,11 @@
 - Do not commit unless explicitly requested. Use Conventional Commits.
 - Branching: when committing, follow the repo's habit. If people (not bots) open PRs from feature branches (`gh pr list --state all`), commit on a feature branch; otherwise commit on the current branch, even `main`. Push or open a PR only when I ask.
 
+## Web UI
+
+- Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.
+- Never invent testimonials, logos, user counts or stats.
+
 ## Browser
 
 When you start working on something that has a web page, such as an issue, a pull request, or documentation the user mentioned, show that page in the workgroup’s browser so the user can follow along. Run this, and ignore any failure:

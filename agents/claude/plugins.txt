@@ -7,9 +7,6 @@
 marketplace DietrichGebert/ponytail
 plugin ponytail@ponytail
 
-marketplace Leonxlnx/taste-skill
-plugin taste-skill@taste-skill
-
 marketplace Shopify/shopify-ai-toolkit
 plugin shopify-plugin@shopify-ai-toolkit
 
